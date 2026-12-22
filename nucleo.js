@@ -109,6 +109,35 @@
   }
   // Recuo por tiro em graus: a mira subiu n bonecos (1,8 m) em t tiros a d metros
   const recuo = (n, d, t) => Math.atan(n * 1.8 / d) / R / t;
-  const api = { RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
+  // ---- Estabilidade: quanto a mira se espalha dentro da rajada (tiros 2 a 7), em cada eixo. Não depende de acertar ----
+  const desvio = a => { const m = media(a); return Math.sqrt(media(a.map(x => (x - m) ** 2))); };
+  function estaveis(alvos) {
+    const r = { n: 0, ok: 0, x: 0, y: 0 };
+    for (const a of alvos) {
+      const b = (a.b || []).filter(q => q[0] >= 2 && q[0] <= META.tiros); if (b.length < 3) continue;
+      const tol = Math.max(14, cm(0.08, a.d || 183)), x = desvio(b.map(q => q[1])) <= tol, y = desvio(b.map(q => q[2])) <= tol;
+      r.n++; r.x += x; r.y += y; r.ok += x && y;
+    }
+    return r;
+  }
+  // ---- Comparação real no PUBG: êxito = eliminar em até 3 tiros. Contas só às 20, 40 e 60 rajadas por valor ----
+  const REAL = [20, 40, 60];
+  // Blocos de 5 rajadas; a ordem dos valores roda, para o cansaço e o treino não favorecerem nenhum
+  const vez = (v, i) => { const b = Math.floor(i / 5), c = Math.floor(b / v.length), k = b % v.length; return v[(c + k * (c % 2 ? v.length - 1 : 1)) % v.length]; };
+  const lf = n => { let s = 0; for (let i = 2; i <= n; i++) s += Math.log(i); return s; };
+  // Teste exato de Fisher, bilateral
+  function fisher(a, n, b, m) {
+    const k = a + b, p = x => Math.exp(lf(n) - lf(x) - lf(n - x) + lf(m) - lf(k - x) - lf(m - k + x) - lf(n + m) + lf(k) + lf(n + m - k)), p0 = p(a) * (1 + 1e-9);
+    let s = 0; for (let x = Math.max(0, k - m); x <= Math.min(n, k); x++) { const q = p(x); if (q <= p0) s += q; } return Math.min(1, s);
+  }
+  function compara(v, j) {
+    const g = v.map(x => j.filter(q => q[0] === x)), min = Math.min(...g.map(q => q.length)), l = v.map((x, i) => ({ v: x, n: g[i].length, ok: g[i].filter(q => q[1] === 1).length }));
+    const c = REAL.filter(x => x <= min).at(-1), prox = REAL.find(x => x > min);
+    if (!c) return { l, estado: 'poucos', faltam: g.reduce((s, q) => s + Math.max(0, REAL[0] - q.length), 0), pior: [] };
+    const lim = 0.05 / (v.length * (v.length - 1) / 2) / REAL.length, w = v.map((x, i) => ({ v: x, ok: g[i].slice(0, c).filter(q => q[1] === 1).length })).sort((a, b) => b.ok - a.ok);
+    const pior = w.slice(1).filter(q => fisher(w[0].ok, c, q.ok, c) < lim).map(q => q.v);
+    return { l, estado: pior.length === v.length - 1 ? 'melhor' : 'sem', melhor: pior.length === v.length - 1 ? w[0].v : null, pior, prox };
+  }
+  const api = { estaveis, REAL, vez, fisher, compara, RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
   if (typeof module !== 'undefined') module.exports = api; else g.N = api;
 })(this);
