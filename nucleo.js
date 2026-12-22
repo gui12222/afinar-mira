@@ -18,6 +18,8 @@
   };
   // Graus por tiro. 4x com M416 (coronha, compensador, pente estendido, punho horizontal): medido em 3 carregadores sem compensar, ~51 px em 592 aos 0,5 s
   const RECUO = { '4xM416': 0.28 };
+  // Graus por tiro que o gesto puxou por cada 100% de sensibilidade, nos mesmos vídeos (120% e 140%, 17 rajadas). Supõe o mesmo gesto na app
+  const PUXAO = { '4xM416': 0.182 };
   const TIROS = 10, K0 = 0.5, MIN = 20;
   const passo = b => Math.max(5, Math.round(b * 0.07 / 5) * 5);
   // Junto aos limites (1 e 400) os três valores ficam todos do mesmo lado, sem repetidos
@@ -149,6 +151,24 @@
     if (o[2] - o[0] > Math.max(6, o[1] * 0.12)) return { erro: 'difere', d };
     return { k: ganho(o[1], rodou, sens), d };
   }
-  const api = { guia, medicao, estaveis, REAL, vez, fisher, compara, RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
+  // Inclinação da rajada (graus por tiro), do 2.º ao 7.º tiro
+  function inclina(a) {
+    const p = (a.b || []).filter(q => q[0] >= 2 && q[0] <= META.tiros).map(q => [q[0], Math.atan(q[2] / 100 / (a.d || 183)) / R]); if (p.length < 4) return null;
+    const mx = media(p.map(q => q[0])), my = media(p.map(q => q[1])); return p.reduce((s, q) => s + (q[0] - mx) * (q[1] - my), 0) / p.reduce((s, q) => s + (q[0] - mx) ** 2, 0);
+  }
+  // Velocidade do giroscópio com que este gesto puxa o mesmo que no PUBG
+  function acerto(alvos, k, base, rec, pux) {
+    if (!rec || !pux || !base) return null; const i = alvos.map(inclina).filter(x => x != null); if (i.length < 8) return null;
+    const p = rec - mediana(i); return p < 0.04 ? null : Math.max(0.1, Math.min(2, k * pux * base / 100 / p));
+  }
+  // Volta a classificar uma rajada como se a app já tivesse a velocidade certa
+  function refaz(a, k, kn, rec, salto) {
+    const i = inclina(a); if (i == null) return a.r; const d = a.d || 183, g = (rec - i) * (kn / k - 1);
+    return rajada(a.b.map(q => q[2] - cm(g * (q[0] - 1), d)), d, salto);
+  }
+  // Tiro em que o boneco morre: 3 na cabeça ou 5 acertos ao todo. É a regra da app (metas do jogador), não os danos oficiais do PUBG
+  const MATA = { cab: 3, tot: 5 };
+  function morte(b) { let c = 0, t = 0; for (const q of b.slice().sort((x, y) => x[0] - y[0])) { if (q[3]) t++; if (q[3] === 2) c++; if (c >= MATA.cab || t >= MATA.tot) return q[0]; } return 0; }
+  const api = { MATA, morte, PUXAO, inclina, acerto, refaz, guia, medicao, estaveis, REAL, vez, fisher, compara, RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
   if (typeof module !== 'undefined') module.exports = api; else g.N = api;
 })(this);
