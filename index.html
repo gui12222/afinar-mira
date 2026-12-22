@@ -53,12 +53,13 @@ ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-betw
 <section id="mj" hidden><details><summary>Modo jogo: ecrã todo, como no PUBG</summary>
   <ol style="padding-left:20px;margin:10px 0"><li>No Safari, toca em Partilhar e em «Adicionar ao ecrã principal».</li><li>Deixa ligado «Abrir como app» e toca em Adicionar.</li><li>Abre pelo ícone novo e segura o iPhone deitado, como no PUBG.</li></ol>
   <p class="s" style="margin:0">O iPhone não deixa uma página do Safari ocupar o ecrã todo de outra forma. Se algum botão de fogo estiver desviado, arrasta-o em «Igualar ao vivo».</p></details></section>
-<section id="tr"><details><summary>Trazer os meus valores</summary><label for="tc" style="margin-top:10px">Cola aqui o teu link ou código<input id="tc" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button id="tb" style="margin-top:8px">Usar</button><p id="te" class="s" style="margin:8px 0 0"></p></details></section>
+<section id="tr"><details><summary>Trazer os meus valores</summary><label for="tc" style="margin-top:10px">Cola aqui o teu código<input id="tc" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button id="tb" style="margin-top:8px">Usar</button><p id="te" class="s" style="margin:8px 0 0"></p></details></section>
 <div class="seg" id="miras" role="group" aria-label="Mira"></div>
 <div id="topo">
 <section id="lp">
   <div class="pas"><span id="p1">1. Testa aqui</span><span id="p2">2. Muda no PUBG</span><span id="p3">3. Diz como correu</span></div>
   <h2 id="lt"></h2><p class="big" id="lv"></p><p id="lx"></p>
+  <div id="ini" hidden><div class="g" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label for="i1"><span id="n1"></span><input id="i1" type="number" inputmode="numeric" min="0" max="400"></label><label for="i2"><span id="n2"></span><input id="i2" type="number" inputmode="numeric" min="0" max="400"></label></div><p class="err" id="ie" style="margin:8px 0 0"></p><button class="go" id="ib" style="margin-top:10px">Usar estes valores</button></div>
   <button class="go" id="go">Disparar 20 alvos</button>
   <button id="ig1" style="width:100%;margin-top:8px">Igualar a velocidade ao PUBG primeiro</button>
   <button class="go" id="mudei">Já mudei no PUBG</button>
@@ -119,7 +120,12 @@ ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-betw
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pc=v=>Math.round(v*100)+'%',agora=()=>performance.now();
 const ler=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}},gua=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 // Sem valores de ninguém no código. Podem vir no fragmento do link (#c=), que fica no aparelho e nunca é enviado ao servidor
-const abreCod=t=>{try{const s=String(t).split('#c=').pop().trim();return s?JSON.parse(atob(s.replace(/-/g,'+').replace(/_/g,'/'))):null}catch{return null}};
+const CAMPOS=['giro','ads','cam','adsd'];
+// Código curto: 16 números (4x, 3x, red dot, hip fire; Gyroscope, ADS Gyroscope, Camera, ADS) e, se houver, o HUD em décimas de milésimo
+function numeros(t){const a=(String(t).match(/\d+/g)||[]).map(Number);if(a.length<16||/[a-z]/i.test(t))return null;
+  const m={};['4x','3x','red','hip'].forEach((k,i)=>{m[k]={};CAMPOS.forEach((f,j)=>m[k][f]=a[i*4+j])});
+  const g=[];for(let i=16;i+2<a.length;i+=3)g.push([a[i]/1e4,a[i+1]/1e4,a[i+2]/1e4]);return g.length>1?{m,h:{t2:g[0],t1:g[1],r:g.slice(2)}}:{m}}
+const abreCod=t=>{const n=numeros(t);if(n)return n;try{const s=String(t).split('#c=').pop().trim();return s?JSON.parse(atob(s.replace(/-/g,'+').replace(/_/g,'/'))):null}catch{return null}};
 const entre=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b;
 function limpa(o){if(!o||typeof o!=='object')return null;const r={m:{}};
   for(const k of['4x','3x','red','hip']){const q={};for(const f of['giro','ads','cam','adsd'])if(entre(o.m?.[k]?.[f],0,400))q[f]=o.m[k][f];r.m[k]=q}
@@ -242,7 +248,8 @@ function ciclico(){
   const l=L(),f=l.fase,q=T(),nome=q.n[qual()],n=l.j.length,c=conta(l.j),mn=esc(M().nome);
   $('p1').className=f==='app'?'on':'';$('p2').className=f==='prop'?'on':'';$('p3').className=f==='jogo'||f==='fim'?'on':'';
   $('lt').textContent=`${M().nome}, ${nome}`;$('lv').textContent=l.v?(f==='prop'&&l.v!==l.de?`${l.de} → ${l.v}%`:l.v+'%'):'—';
-  $('lx').textContent=!base()?`Está a 0, por isso não há nada para afinar. Escolhe outro controlo em baixo.`:
+  const vz=base()==null;$('ini').hidden=!vz;$('n1').textContent=q.n[0]+' (%)';$('n2').textContent=q.n[1]+' (%)';
+  $('lx').textContent=vz?`Escreve os valores que tens no PUBG para a ${M().nome}. Podes também colar o teu código em «Trazer os meus valores».`:!base()?`Está a 0, por isso não há nada para afinar. Escolhe outro controlo em baixo.`:
     f==='app'&&l.av?l.av:f==='app'?`Começa com o valor que tens hoje. ${cfg.tipo==='se'?'Mantém a mira em cima do boneco durante 30 segundos, sem disparar. A app vê como o segues e dá-te a sugestão.':cfg.tipo==='ap'?(C().arma==='Caçadeira'?'Põe a mira no peito e dá um tiro. A meta é acertar 7 ou mais dos 9 bagos.':'Põe a mira no alvo e dá um tiro.'):(N.perto(cfg.mira)?'Faz rajadas de 5 a 10 tiros e larga quando quiseres. A meta é 5 acertos nos primeiros 6.':'Faz rajadas de 5 a 10 tiros à cabeça e larga quando quiseres. A meta é 3 na cabeça nos primeiros 7.')+(M().salto?' Na 4x, a mira salta para cima ao primeiro tiro: começa com o círculo pelos joelhos do boneco e deixa-a subir até à cabeça.':'')}${C()[q.k]?'':' Esta mira ainda não está igualada ao PUBG: podes treinar, mas não há sugestão até a igualares.'}`:
     f==='prop'?`${l.txt} ${l.v!==l.de?`No PUBG, põe ${nome} da ${M().nome} em ${l.v}%.`:`Confirma ${l.v}% no jogo.`}`:
     f==='jogo'?`${l.txt?'':''}${cfg.tipo==='se'?'Segue 10 adversários a correr':'Faz 10 rajadas'} no jogo com ${l.v}% e toca no que aconteceu em cada ${cfg.tipo==='se'?'vez':'uma'}. ${n} de 10.`:`${l.txt} Fica com ${l.v}%.`;
@@ -256,7 +263,8 @@ $('mudei').onclick=()=>{const l=L();C()[T().f[qual()]]=l.v;l.de=l.v;l.fase='jogo
 $('nova').onclick=()=>{const l=L();aplica(l,conta(l.j),10,'jogo');tudo();$('lp').scrollIntoView({block:'start'})};
 $('anula').onclick=()=>{L().j.pop();salvaCfg();ciclico()};
 $('outra').onclick=()=>{const l=L();if(l.fase==='prop'&&l.v!==l.de){C()[T().f[qual()]]=l.v}l.de=l.v;l.fase='app';l.j=[];salvaCfg();tudo()};
-$('tr').hidden=!!cod;$('tb').onclick=()=>{const c=limpa(abreCod($('tc').value));if(!c||!Object.values(c.m).some(q=>Object.keys(q).length)){$('te').textContent='Esse código não tem valores que eu consiga ler. Copia o link inteiro.';return}localStorage['am.cod']=JSON.stringify(c);location.reload()};
+$('ib').onclick=()=>{const q=T(),a=$('i1').value,b=$('i2').value,ok=v=>v!==''&&+v>=0&&+v<=400;if(!ok(a)||!ok(b)){$('ie').textContent='Escreve os dois valores, entre 0 e 400.';return}C()[q.f[0]]=Math.round(+a);C()[q.f[1]]=Math.round(+b);$('i1').value=$('i2').value=$('ie').textContent='';salvaCfg();tudo()};
+$('tr').hidden=!!cod;$('tb').onclick=()=>{const c=limpa(abreCod($('tc').value));if(!c||!Object.values(c.m).some(q=>Object.keys(q).length)){$('te').textContent='Esse código não tem valores que eu consiga ler. Copia todos os números.';return}localStorage['am.cod']=JSON.stringify(c);location.reload()};
 $('zero').onclick=()=>{delete C().l[chL()];salvaCfg();tudo()};
 $('amb').onclick=()=>{C().amb=!amb();salvaCfg();tudo()};
 $('cop').onclick=async()=>{try{await navigator.clipboard.writeText(location.href.split('#')[0]);$('cop').textContent='Copiado'}catch{$('cop').textContent=location.host+location.pathname}};
