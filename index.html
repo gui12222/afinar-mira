@@ -65,7 +65,7 @@ ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-betw
   <button class="go" id="recb" hidden>Medir o recuo da arma</button>
   <button class="go" id="ot" hidden></button>
   <div id="ini" hidden><div class="g" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label for="i1"><span id="n1"></span><input id="i1" type="number" inputmode="numeric" min="0" max="400"></label><label for="i2"><span id="n2"></span><input id="i2" type="number" inputmode="numeric" min="0" max="400"></label></div><p class="err" id="ie" style="margin:8px 0 0"></p><button class="go" id="ib" style="margin-top:10px">Usar estes valores</button></div>
-  <button class="go" id="go">Disparar 20 alvos</button>
+  <button class="go" id="go">Disparar 20 alvos</button><button id="pvd" style="width:100%;margin-top:8px"></button>
   <button id="ig1" style="width:100%;margin-top:8px">Igualar a velocidade ao PUBG primeiro</button>
   <button class="go" id="mudei">Já mudei no PUBG</button>
   <div id="fbk">
@@ -127,7 +127,7 @@ ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-betw
 </main>
 <div id="st" hidden><canvas id="cv"></canvas><div id="hud"></div><div id="fb"></div>
 <button id="t2" class="tiro">Fogo</button><button id="t1" class="tiro">Fogo</button><button id="sair">Sair</button><div id="aj" hidden><span id="ajt"></span><div id="aj2" hidden><button id="ab"></button><button id="ac">Centrar</button><button id="ah"></button><button id="av"></button><button id="ao"></button><button id="mb"></button><button id="rb">Repor botões</button></div><div><button id="am">− lento</button><button id="aM">+ rápido</button><button id="aq"></button><button id="ax">Mais</button><button id="ag" class="ok">Guardar</button></div></div><div id="msg"></div></div>
-<script src="nucleo.js?v=19"></script>
+<script src="nucleo.js?v=20"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pc=v=>Math.round(v*100)+'%',agora=()=>performance.now();
@@ -355,11 +355,12 @@ $('anula').onclick=()=>{L().j.pop();salvaCfg();ciclico()};
 $('outra').onclick=()=>{const l=L();if(l.fase==='prop'&&l.v!==l.de){C()[T().f[qual()]]=l.v}l.de=l.v;l.fase='app';l.j=[];salvaCfg();tudo()};
 /* ---------- guião: diz que teste falta e o que escrever ---------- */
 let medQ='';
-function guiao(l,f){const b=!!base(),nv=l.v!==l.de,at=f==='app'?0:f==='prop'&&nv?1:2,un=cfg.tipo==='se'?'Seguir o boneco 30 s':cfg.tipo==='ra'?'Fazer 20 rajadas':'Disparar 20 alvos';
+function guiao(l,f){$('pvd').hidden=N.perto(cfg.mira)||cfg.tipo==='se'||!base();$('pvd').textContent=cfg.pv===0?'Ponto verde: desligado':'Ponto verde: ligado';const b=!!base(),nv=l.v!==l.de,at=f==='app'?0:f==='prop'&&nv?1:2,un=cfg.tipo==='se'?'Seguir o boneco 30 s':cfg.tipo==='ra'?'Fazer 20 rajadas':'Disparar 20 alvos';
   const tx=[`${un} com ${l.de}%`,nv?`Repetir aqui com ${l.v}%`:'Repetir aqui com o valor novo, se mudar',f==='prop'&&!nv?`${l.mau?`Repetir com ${l.v}% e seguir o treino`:`Testar ${l.v}% no PUBG`}`:'Quando estiver boa, testar no PUBG'];
   $('gui').innerHTML=!b?'':tx.map((x,i)=>`<li class="${i<at?'ja':i===at?'ag':''}"><i>${i<at?'✓':i+1}</i>${esc(x)}</li>`).join('');$('gui').previousElementSibling.hidden=!b;$('med').hidden=$('recb').hidden=true;
   const o=$('outra'),dir=f==='prop'&&b;$('ot').hidden=!dir;$('ot').textContent=nv?`Testar aqui com ${l.v}%`:'Fazer outro teste para confirmar';o.hidden=f==='app'||dir;const boa=f==='prop'&&!nv&&!l.mau;$('ot').className=boa?'':'go';$('ot').style.width='100%';$('mudei').className=boa?'go':'';$('mudei').style.width='100%';$('mudei').style.marginTop='8px';$('mudei').textContent=boa?'Testei no PUBG: dizer como correu':'Já testei no PUBG: dizer como correu'}
 $('ot').onclick=()=>$('outra').click();
+$('pvd').onclick=()=>{cfg.pv=cfg.pv===0?1:0;salvaCfg();tudo()};
 $('recb').onclick=()=>{$('recd').open=true;$('recs').scrollIntoView({block:'start'})};
 $('mg').onclick=()=>{const q=falta(),v=C()[CT[q].f[0]],r=N.medicao([1,2,3].map(i=>[$('ma'+i).value,$('mz'+i).value]),q==='giro'?90:.25,v);
   if(r.erro){$('me').textContent={vazio:'Escreve o antes e o depois das 3 vezes.',fora:'A bússola vai de 0 a 360. Confirma os números.',pouco:'A bússola quase não andou. Confirma os números e que rodaste para a direita.',difere:`As 3 medições não batem certo: ${r.d?.join('°, ')}°. Repete a que ficou diferente.`}[r.erro];return}
@@ -379,7 +380,7 @@ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const c=CR();if(
 $('cra').onclick=()=>{CR()?.j.pop();salvaCfg();real()};
 let certo=-1e9;$('crz').onclick=()=>{if(CR()?.j.length&&agora()-certo>4000){certo=agora();$('cre').textContent='Isto apaga as rajadas desta comparação. Toca outra vez para confirmar.';return}certo=-1e9;delete C().real[chR()];salvaCfg();real()};
 $('ib').onclick=()=>{const q=T(),a=$('i1').value,b=$('i2').value,ok=v=>v!==''&&+v>=0&&+v<=400;if(!ok(a)||!ok(b)){$('ie').textContent='Escreve os dois valores, entre 0 e 400.';return}C()[q.f[0]]=Math.round(+a);C()[q.f[1]]=Math.round(+b);$('i1').value=$('i2').value=$('ie').textContent='';salvaCfg();tudo()};
-$('tr').hidden=!!cod?.h;$('te').textContent='Versão 19';$('tb').onclick=()=>{const c=limpa(abreCod($('tc').value));if(!c||!Object.values(c.m).some(q=>Object.keys(q).length)){$('te').textContent='Esse código não tem valores que eu consiga ler. Copia todos os números.';return}localStorage['am.cod']=JSON.stringify(c);delete cfg.hud;gua('am.cfg',cfg);location.reload()};$('tp').onclick=async()=>{try{$('tc').value=await navigator.clipboard.readText();$('tb').click()}catch{$('te').textContent='O iPhone não deixou colar. Mantém o dedo no campo e escolhe «Colar».'}};
+$('tr').hidden=!!cod?.h;$('te').textContent='Versão 20';$('tb').onclick=()=>{const c=limpa(abreCod($('tc').value));if(!c||!Object.values(c.m).some(q=>Object.keys(q).length)){$('te').textContent='Esse código não tem valores que eu consiga ler. Copia todos os números.';return}localStorage['am.cod']=JSON.stringify(c);delete cfg.hud;gua('am.cfg',cfg);location.reload()};$('tp').onclick=async()=>{try{$('tc').value=await navigator.clipboard.readText();$('tb').click()}catch{$('te').textContent='O iPhone não deixou colar. Mantém o dedo no campo e escolhe «Colar».'}};
 $('zero').onclick=()=>{delete C().l[chL()];salvaCfg();tudo()};
 $('amb').onclick=()=>{C().amb=!amb();salvaCfg();tudo()};
 $('cop').onclick=async()=>{try{await navigator.clipboard.writeText(location.href.split('#')[0]);$('cop').textContent='Copiado'}catch{$('cop').textContent=location.host+location.pathname}};
@@ -478,7 +479,7 @@ async function comeca(rap){
   J={rap,por:rap?20:5,mira:cfg.mira,m:M(),arma:c.arma,A:{...N.ARMAS[c.arma],...(N.RECUO[cfg.mira+c.arma]?{sobe:N.RECUO[cfg.mira+c.arma]}:{}),...(c.rec?.[c.arma]?{sobe:c.rec[c.arma]}:{})},tipo:cfg.tipo,base:b,vals:v,ordem,ctl:ctl(),k:K(),kg:KK('giro'),kd:KK('dedo'),cal:!!(c[T().k]||ctl()==='giro'&&cfg.ka),rec:!!(c.rec?.[c.arma]||N.RECUO[cfg.mira+c.arma]),usaG:!!ok,usaD:!gi||amb()||modo==='treino',S:{giro:par('giro'),dedo:par('dedo')},W:1,b:-1,n:0,alvos:[],yaw:0,pitch:0,fogo:false,ult:-1e4,marcas:[],mg:0,md:0,tg:0,td:0};
   // Antes de começar, os botões de fogo podem ser arrastados para o sítio certo
   J.pre=true;{const[W,H]=palco();const c=prep($('cv'),W,H);c.fillStyle='#0c0b09';c.fillRect(0,0,W,H);posHud(W,H,c)}
-  await botao((cod?.h||cfg.hud?'':'Se um «Fogo» estiver desviado, arrasta-o agora.<br><br>')+`<b>${esc(J.m.nome)}, ${esc(J.arma)}</b>${J.tipo==='se'?'Mantém a mira no boneco durante 30 segundos. Ele troca de lado sem avisar. Só começa a contar depois de pores a mira em cima dele. Se o perderes, a seta amarela mostra para onde ficou.':rap&&J.tipo==='ra'?`20 rajadas, depois de 3 de aquecimento. Dispara 5 a 10 tiros e larga quando quiseres. ${J.m.salto?'O inimigo só mostra a cabeça, mexe-se e esconde-se atrás da pedra. Começa com o círculo na pedra, à altura dos joelhos dele: a mira salta para cima ao primeiro tiro. ':''}Meta: ${N.perto(J.mira)?'5 acertos nos primeiros 6 tiros.':'3 na cabeça nos primeiros 7.'}`:rap?'20 alvos, depois de 3 de aquecimento. Os botões de fogo estão onde os tens no jogo; os outros círculos são só referência.':`${ordem.length*5} alvos em ${ordem.length} séries. O valor muda em cada série e fica escondido. As 3 primeiras tentativas são aquecimento.`}`,'Começar');
+  await botao((cod?.h||cfg.hud?'':'Se um «Fogo» estiver desviado, arrasta-o agora.<br><br>')+`<b>${esc(J.m.nome)}, ${esc(J.arma)}</b>${J.tipo==='se'?'Mantém a mira no boneco durante 30 segundos. Ele troca de lado sem avisar. Só começa a contar depois de pores a mira em cima dele. Se o perderes, a seta amarela mostra para onde ficou.':rap&&J.tipo==='ra'?`20 rajadas, depois de 3 de aquecimento. Dispara 5 a 10 tiros e larga quando quiseres. ${J.m.salto?'O inimigo só mostra a cabeça, mexe-se e esconde-se atrás da pedra. '+(cfg.pv===0?'Começa com o círculo na pedra, à altura dos joelhos dele':'Põe o círculo no ponto verde e dispara')+': a mira salta para cima ao primeiro tiro. ':''}Meta: ${N.perto(J.mira)?'5 acertos nos primeiros 6 tiros.':'3 na cabeça nos primeiros 7.'}`:rap?'20 alvos, depois de 3 de aquecimento. Os botões de fogo estão onde os tens no jogo; os outros círculos são só referência.':`${ordem.length*5} alvos em ${ordem.length} séries. O valor muda em cada série e fica escondido. As 3 primeiras tentativas são aquecimento.`}`,'Começar');
   if(!J)return;J.pre=false;if(J.tipo==='se')segue();else{J.quente=3;aparece()}requestAnimationFrame(ciclo)}
 $('go').onclick=()=>comeca(true);$('gc').onclick=()=>comeca(false);
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -490,7 +491,10 @@ function segue(){const m=J.m,d=(m.dist[0]*2+m.dist[1])/3;J.b=0;J.mg=J.md=0;J.yaw
 // Onde está o boneco no ecrã e se já saiu da parte que se vê
 function vista(W,H){const a=J.alvo,m=J.m,px=J.T/m.fov,cx=J.T/2-J.o,x=(a.yaw-J.yaw)*px,y=(J.pitch-a.pitch)*px,lu=m.fov<30,r=H*.47;return{cx,cy:H/2,x,y,px,lu,r,fora:lu?Math.hypot(x,y)>r-4:Math.abs(x)>Math.min(cx,W-cx)-6||Math.abs(y)>H/2-6}}
 // Seta para o boneco quando sai de vista; anel à volta dele enquanto o teste não conta
-function guia(c,W,H){if(!J.alvo)return;const v=vista(W,H);J.fora=v.fora;c.save();c.translate(v.cx,v.cy);
+// Ponto verde: onde pôr a mira para as balas irem à cabeça. Antes do 1.º tiro desconta o salto da 4x; a disparar fica na própria cabeça
+function verde(c,W,H){const a=J.alvo;if(!a?.cob||cfg.pv===0||J.fase!=='alvo')return;const px=J.T/J.m.fov,sa=J.tipo==='ra'&&!J.sk?J.m.salto||0:0,x=J.T/2-J.o+(a.yaw-J.yaw)*px,y=H/2-(a.pitch+Math.atan(.74/a.d)/N.R-sa-J.pitch)*px;
+  c.save();c.globalAlpha=a.cob.e>.9?1:.35;c.lineWidth=5;c.strokeStyle='rgba(0,0,0,.6)';c.beginPath();c.arc(x,y,sa?5:10,0,7);c.stroke();c.lineWidth=2.5;c.strokeStyle='#22ff66';c.stroke();if(sa){c.fillStyle='#22ff66';c.fill()}c.restore()}
+function guia(c,W,H){if(!J.alvo)return;verde(c,W,H);const v=vista(W,H);J.fora=v.fora;c.save();c.translate(v.cx,v.cy);
   if(v.fora){const g=Math.atan2(v.y,v.x),q=v.lu?v.r*.78:H*.36;c.rotate(g);c.fillStyle='#ffd23c';c.strokeStyle='#000';c.lineWidth=3;c.beginPath();c.moveTo(q+20,0);c.lineTo(q-16,-22);c.lineTo(q-6,0);c.lineTo(q-16,22);c.closePath();c.stroke();c.fill()}
   else if(J.livre||J.fase==='segue'&&(J.esp||J.ts<0)){c.strokeStyle='#ffd23c';c.lineWidth=3;c.beginPath();c.arc(v.x,v.y,Math.max(24,1.35*v.px/N.R/J.alvo.d),0,7);c.stroke()}
   c.restore()}
@@ -540,7 +544,7 @@ function onde(j){const g=j.alvos.map(a=>a.mi).filter(x=>x!=null);if(g.length<8)r
   return Math.abs(c)<(pt?35:15)?` Onde mirar: a altura está boa, começa como estás a começar.`:` Onde mirar: os tiros 2 a 7 saem ${c>0?'altos':'baixos'}. Começa cerca de ${Math.abs(c)} cm mais ${c>0?'abaixo':'acima'}, a ${d} m.`}
 function porTiro(){if(J.tipo==='ra'&&J.bl.length)$('fb').innerHTML=(J.A.bagos?'':(m=>m?`Morto ao ${m}.º tiro. `:'Não morreu. ')(N.morte(J.bl)))+esc($('fb').textContent)+`<br><span style="font-size:15px;font-weight:500">${J.bl.slice(0,N.TIROS).map(x=>x[0]+' '+LUG[x[3]]).join(' · ')}</span>`}
 function acaba(){const j=J;J=null;
-  if(modo!=='treino'){junta('runs',{ctl:j.ctl,id:'r'+Date.now(),at:Date.now(),mira:j.mira,arma:j.arma,tipo:j.tipo,base:j.base,vals:j.vals,k:j.k,cal:j.cal,S:j.S,usaG:j.usaG,usaD:j.usaD,rec:j.rec,rv:5,pr:N.perto(j.mira)?0:3,alvos:j.alvos});
+  if(modo!=='treino'){junta('runs',{ctl:j.ctl,id:'r'+Date.now(),at:Date.now(),mira:j.mira,arma:j.arma,tipo:j.tipo,base:j.base,vals:j.vals,k:j.k,cal:j.cal,S:j.S,usaG:j.usaG,usaD:j.usaD,rec:j.rec,rv:5,pr:N.perto(j.mira)?0:cfg.pv===0?3:4,alvos:j.alvos});
     if(j.rap){const l=L(),real=j.cal;acerta(runs.at(-1));const g=iguais(runs.at(-1));sugere(l,conta(classes(g)),real,j.rec);direto(l,g);l.txt=junto(g)+l.txt;if(j.tipo==='se'){const y=Math.round(j.ay/j.nt);if(Math.abs(y)>40)l.txt+=` Em média, a mira ficou ${Math.abs(y)} cm ${y>0?'acima':'abaixo'} do peito.`}if(j.tipo!=='ra'){const ur=runs.at(-1);l.mau=mau(ur)?1:0;explora(l,g);l.txt=resumoAS(ur)+l.txt;salvaCfg()}else if(j.tipo==='ra'&&N.perto(j.mira)){const u=j.alvos.filter(a=>a.nt);if(u.length)l.txt=`5 acertos nos primeiros 6 tiros em ${u.filter(a=>a.ok).length} de ${u.length} rajadas. `+l.txt}if(j.tipo==='ra'){l.txt+=(l.v!==l.de?' Muda só a sensibilidade agora; onde mirar vê-se no teste seguinte.':falhas(j.alvos).lat?'':onde(j));const ur=runs.at(-1);l.mau=mau(ur)?1:0;explora(l,g);l.txt=resumoF(ur)+l.txt;salvaCfg()}const tt=j.tg+j.td,q=tt?(j.ctl==='giro'?j.tg:j.td)/tt:1;if(j.usaG&&j.usaD&&tt){l.txt+=` O ${j.ctl==='giro'?'giroscópio':'dedo'} fez ${pc(q)} do movimento${q<.4?', por isso afina antes o outro':''}.`;salvaCfg()}
       if(!j.cal&&!cfg.ka&&j.tipo!=='ra')l.txt+=PROV;l.av='';l.dica=dica(runs.at(-1));salvaCfg()}}
   botao(modo!=='treino'?`<b>Teste guardado</b>Já tens a nova sensibilidade e o que treinar a seguir.`:'<b>Treino terminado</b>Foi só treino, por isso nada foi guardado.','Ver').then(()=>{fecha();if(j.rap)scrollTo(0,0);else $('res').scrollIntoView({block:'center'})})}
