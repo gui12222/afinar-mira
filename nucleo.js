@@ -162,6 +162,13 @@
     const p = rec - mediana(i); return p < 0.04 ? null : Math.max(0.1, Math.min(2, k * pux * base / 100 / p));
   }
   // Volta a classificar uma rajada como se a app já tivesse a velocidade certa
+  // Valor que anula o recuo com o gesto medido; l = [{a: rajada, k: velocidade usada}], kn = velocidade acertada
+  const MINIMO = { '4xM416': 120 };
+  function alvo(l, kn, base, rec) {
+    const i = l.map(q => { const x = inclina(q.a); return x == null ? null : (rec - x) * (kn ? kn / q.k : 1); }).filter(x => x != null); if (i.length < 8) return null;
+    const p = mediana(i), v = p > 0.02 ? base * rec / p : 400;
+    return Math.max(1, Math.min(400, Math.round(Math.max(base * .75, Math.min(base * 1.25, v)) / 5) * 5));
+  }
   function refaz(a, k, kn, rec, salto) {
     const i = inclina(a); if (i == null) return a.r; const d = a.d || 183, g = (rec - i) * (kn / k - 1);
     return rajada(a.b.map(q => q[2] - cm(g * (q[0] - 1), d)), d, salto);
@@ -169,6 +176,6 @@
   // Tiro em que o boneco morre: 3 na cabeça ou 5 acertos ao todo. É a regra da app (metas do jogador), não os danos oficiais do PUBG
   const MATA = { cab: 3, tot: 5 };
   function morte(b) { let c = 0, t = 0; for (const q of b.slice().sort((x, y) => x[0] - y[0])) { if (q[3]) t++; if (q[3] === 2) c++; if (c >= MATA.cab || t >= MATA.tot) return q[0]; } return 0; }
-  const api = { MATA, morte, PUXAO, inclina, acerto, refaz, guia, medicao, estaveis, REAL, vez, fisher, compara, RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
+  const api = { MINIMO, alvo, MATA, morte, PUXAO, inclina, acerto, refaz, guia, medicao, estaveis, REAL, vez, fisher, compara, RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
   if (typeof module !== 'undefined') module.exports = api; else g.N = api;
 })(this);
