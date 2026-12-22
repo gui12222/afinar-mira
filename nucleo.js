@@ -1,0 +1,112 @@
+// Lógica pura da app (sem DOM): perfis, geometria, eixos do sensor e estatística.
+(function (g) {
+  const R = Math.PI / 180;
+  // salto = graus que a mira sobe na luneta a partir do 1.º tiro: medido em 10 rajadas de vídeo do jogo (4x, M416).
+  // Só a 4x foi medida; o ângulo depende do campo de visão aproximado (fov)
+  // dist em metros; off = afastamento inicial do alvo em graus; vel em m/s; fov = graus na largura do ecrã
+  const MIRAS = {
+    '4x': { nome: '4x', dist: [150, 250], off: [1.2, 3.2], vel: 0.6, fov: 19, salto: 0.445, tempo: 3.5, armas: ['M416'] },
+    '3x': { nome: '3x', dist: [100, 225], off: [1.5, 4.2], vel: 0.9, fov: 25, tempo: 3.2, armas: ['M416', 'UMP45'] },
+    red: { nome: 'Red dot', dist: [20, 50], off: [5, 12], vel: 2, fov: 55, tempo: 2.6, armas: ['M416', 'UMP45'] },
+    hip: { nome: 'Hip fire', dist: [6, 16], off: [8, 24], vel: 3, fov: 80, tempo: 2.4, armas: ['M416', 'UMP45', 'Caçadeira'] }
+  };
+  // Aproximações de treino, não são os valores internos do jogo
+  const ARMAS = {
+    M416: { ms: 86, sobe: 0.13, lado: 0.05, hip: 0.8 },
+    UMP45: { ms: 92, sobe: 0.10, lado: 0.04, hip: 0.6 },
+    'Caçadeira': { ms: 750, sobe: 0.9, lado: 0.2, hip: 1.1, bagos: 9 }
+  };
+  const TIROS = 10, K0 = 0.5, MIN = 20;
+  const passo = b => Math.max(5, Math.round(b * 0.07 / 5) * 5);
+  // Junto aos limites (1 e 400) os três valores ficam todos do mesmo lado, sem repetidos
+  const valores = (b, p) => b + p > 400 ? [b - 2 * p, b - p, b] : b - p < 1 ? [b, b + p, b + 2 * p] : [b - p, b, b + p];
+  const baralha = (a, r = Math.random) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const ganho = (bussola, rodou, sens) => (bussola / rodou) / (sens / 100);
+  const cm = (graus, dist) => Math.tan(graus * R) * dist * 100;
+  // x,y em metros a partir do centro do corpo (0,9 m acima dos pés)
+  const acerta = (x, y) => (Math.hypot(x, y - 0.74) < 0.14) ? 'cabeça' : (Math.abs(x) < 0.23 && y > -0.9 && y < 0.62) ? 'corpo' : '';
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const uni = a => { const n = Math.hypot(...a); return n ? a.map(v => v / n) : a; };
+  // Eixos fixos no iPhone (Safari: alpha = x, beta = y, gamma = z do aparelho).
+  // Deitado com o topo para a esquerda: o lado direito do aparelho (x) aponta para cima e o topo (y) para a esquerda.
+  // y = virar para a direita, p = apontar para cima, r = rodar como um volante para a direita
+  function eixos(topoDireita, invY, invP) {
+    const s = topoDireita ? -1 : 1, a = invY ? -1 : 1, b = invP ? -1 : 1;
+    return { y: [-s * a, 0, 0], p: [0, -s * b, 0], r: [0, 0, -a] };
+  }
+  const media = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
+  // Erro-padrão com duas pseudo-observações (0 e 1), para não dar zero em amostras pequenas
+  const ep = a => { const b = a.concat(0, 1), m = media(b); return Math.sqrt(media(b.map(v => (v - m) ** 2)) / b.length); };
+  const chave = r => [r.ctl, r.mira, r.tipo, r.vals.join('/'), (+r.k).toFixed(3)].join('|');
+  function resumo(runs) {
+    if (!runs.length) return null;
+    const base = runs[0].base, vals = runs[0].vals, al = runs.flatMap(r => r.alvos);
+    const l = vals.map(v => {
+      const a = al.filter(t => t.v === v), s = a.map(t => t.s), c = a.filter(t => t.dy != null);
+      return { v, n: a.length, m: media(s), ep: ep(s), curto: c.length ? c.filter(t => t.c < 0 && !t.s).length / c.length : 0,
+        passou: a.length ? a.filter(t => t.o).length / a.length : 0, t: media(c.map(t => t.t)), dy: media(c.map(t => t.dy)), sem: a.filter(t => t.dy == null).length };
+    });
+    const b = l.find(x => x.v === base), min = Math.min(...l.map(x => x.n));
+    // 2 comparações contra o valor atual: z = 2,24 mantém ~5% de falsos alarmes no total
+    const cand = l.filter(x => x.v !== base && x.m - b.m > 2.24 * Math.hypot(x.ep, b.ep)).sort((p, q) => q.m - p.m)[0];
+    const cal = runs.every(r => r.cal);
+    const estado = min < MIN ? 'poucos' : cand ? 'muda' : 'mantem';
+    return { l, base, min, cal, estado, valor: estado === 'muda' ? cand.v : base, melhor: l.slice().sort((p, q) => q.m - p.m)[0] };
+  }
+  // Próxima sensibilidade a partir das contagens: a = ficou aquém, n = no alvo, pa = passou, c = disparou cedo
+  // Só mexe com desequilíbrio claro (|a-pa| >= 2 desvios-padrão); quando a direção inverte, o passo cai para metade
+  function decide(v, p, dir, c, min) {
+    const t = c.a + c.n + c.pa, m = c.a + c.pa, d = c.a - c.pa, r = { v, p, dir };
+    if (t + c.c < min) return { ...r, res: 'poucos' };
+    if (c.c * 2 >= t + c.c) return { ...r, res: 'cedo' };
+    if (!m || d * d < 4 * m || Math.abs(d) < 0.3 * t) return { ...r, res: 'fica' };
+    const nd = Math.sign(d), vira = dir && nd !== dir, np = vira ? Math.max(1, Math.round(p / 2)) : p;
+    if (vira && np < Math.max(2, v * 0.02)) return { ...r, res: 'fica' };
+    const nv = Math.max(1, Math.min(400, v + nd * np));
+    return nv === v ? { ...r, res: 'limite' } : { v: nv, p: np, dir: nd, res: nd > 0 ? 'sobe' : 'desce' };
+  }
+  // ---- Teste de seguir: 30 s em 20 janelas de 1,5 s ----
+  const SEG = { jan: 1.5, n: 20, aq: 3, V: { '4x': 4, '3x': 4, red: 3.5, hip: 3 } };
+  // Boneco que corre e troca de lado sem aviso; x em metros, travagem suave
+  function anda(o, dt, V, lim, rnd = Math.random) {
+    o.falta -= dt; o.desde += dt;
+    if (o.falta <= 0 || Math.abs(o.x) > lim && o.x * o.s > 0) { o.s = -o.s; o.falta = 0.9 + 1.5 * rnd(); o.desde = 0; o.m = 0.7 + 0.3 * rnd(); }
+    o.v += (o.s * V * o.m - o.v) * Math.min(1, dt * 9); o.x += o.v * dt; return o;
+  }
+  // am: {l: erro lateral em cm (mira - alvo), v: velocidade do alvo em m/s, desde: s desde a troca de lado}
+  // Todos seguem com ~0,12 s de atraso, por isso só conta como atraso o que passa disso
+  function janela(am, tol) {
+    let sinal = 0, cruza = 0;
+    for (const q of am) { const k = q.l > tol ? 1 : q.l < -tol ? -1 : 0; if (k && k !== sinal) { if (sinal && q.desde > 0.35) cruza++; sinal = k; } }
+    const u = am.filter(q => q.desde > 0.45 && Math.abs(q.v) > 0.5);
+    if (cruza >= 2) return 'pa';
+    if (u.length < am.length * 0.2) return 'n';
+    const e = media(u.map(q => q.l * Math.sign(q.v) + 12 * Math.abs(q.v)));
+    return e > tol + 12 * media(u.map(q => Math.abs(q.v))) ? 'pa' : e < -tol ? 'a' : 'n';
+  }
+  // ---- Rajada: meta de 3 tiros na cabeça nos primeiros 7; o jogador larga quando quiser ----
+  const META = { tiros: 7, cab: 3, y: 74 };
+  // ys: altura de cada tiro em cm face ao centro do corpo. Compara os tiros 4 a 7 com o arranque da rajada.
+  // Subir do peito para a cabeça de propósito não conta como erro, desde que acabe na cabeça
+  function rajada(ys, d, salto) {
+    if (ys.length < 4) return 'c';
+    const tol = Math.max(14, cm(0.12, d)), f = media(ys.slice(3, META.tiros)), i = media(salto ? ys.slice(1, 3) : ys.slice(0, 2)); // com salto, o 1.º tiro sai mais baixo e não serve de referência
+    if (Math.abs(f - META.y) < tol) return 'n';
+    return f - i > tol ? 'a' : f - i < -tol ? 'pa' : 'n';
+  }
+  // Onde mirar: altura média dos tiros 2 a 7 face ao ponto a acertar, em graus (positivo = tiros altos, é preciso começar mais abaixo)
+  const mirou = (ys, d, ref) => ys.length < 4 ? null : Math.atan((media(ys.slice(1, META.tiros)) - ref) / 100 / d) / R;
+  const mediana = a => { const b = a.slice().sort((x, y) => x - y), n = b.length; return n ? (b[(n - 1) >> 1] + b[n >> 1]) / 2 : 0; };
+  // ---- Metas de perto: caçadeira com 1 tiro, as outras em 5 a 6. Conta acertos, porque não há danos oficiais confirmados ----
+  const PERTO = { tiros: 6, pontos: 5, bagos: 7 };
+  const perto = m => m === 'hip' || m === 'red';
+  // ls: por tiro, desvio lateral em cm no sentido em que o alvo corre (negativo = atrás), já com 0,12 s de reação descontados
+  function rajadaPerto(ys, ls, d) {
+    const r = rajada(ys, d); if (r !== 'n') return r;
+    const e = media(ls.slice(1, PERTO.tiros)); return e < -23 ? 'a' : e > 35 ? 'pa' : 'n';
+  }
+  // Recuo por tiro em graus: a mira subiu n bonecos (1,8 m) em t tiros a d metros
+  const recuo = (n, d, t) => Math.atan(n * 1.8 / d) / R / t;
+  const api = { mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
+  if (typeof module !== 'undefined') module.exports = api; else g.N = api;
+})(this);
