@@ -19,6 +19,10 @@
   // Graus por tiro. 4x com M416 (coronha, compensador, pente estendido, punho horizontal): medido em 3 carregadores sem compensar, ~51 px em 592 aos 0,5 s
   const RECUO = { '4xM416': 0.28 };
   // Graus por tiro que o gesto puxou por cada 100% de sensibilidade, nos mesmos vídeos (120% e 140%, 24 rajadas; variam muito entre si). Supõe o mesmo gesto na app
+  // Os primeiros tiros sobem menos (3 carregadores filmados); a partir do 5.º a subida é constante
+  const RAMPA = [0.33, 0.7, 0.9, 0.95];
+  // Graus por segundo que o gesto puxou por cada 100% nos primeiros 0,4 s (24 rajadas no PUBG; varia entre 0,7 e 1,4)
+  const PUXA = { '4xM416': 1.08 };
   const PUXAO = { '4xM416': 0.15 };
   const TIROS = 10, K0 = 0.5, MIN = 20;
   const passo = b => Math.max(5, Math.round(b * 0.07 / 5) * 5);
@@ -218,8 +222,34 @@
     if (e) { const v = lim(Math.max(b * .75, Math.min(b * 1.25, e.v))); if (Math.abs(v - b) >= 5 && Math.abs(e.v - b) > 2 * e.er && !visto(v)) return { v, por: 'balas' }; if (Math.abs(e.v - b) > e.er) dir = Math.sign(e.v - b); }
     const m = t.slice().sort((x, y) => y.m - x.m || Math.abs(x.v - b) - Math.abs(y.v - b))[0] || { v: b }, d = dir || 1;
     for (const v of [lim(m.v + d * p), lim(m.v - d * p)]) if (!visto(v) && v !== b) return { v, por: 'lado' };
+    if (m.v - p < min || m.v + p > 400) { const v = lim(m.v + (m.v - p < min ? 2 : -2) * p); if (!visto(v) && v !== b) return { v, por: 'lado' }; }
     return m.v === b ? { v: b, por: 'fim' } : { v: m.v, por: 'volta' };
   }
-  const api = { estima, proximo, COB, abrigo, espreita, baixo, tapa, MINIMO, alvo, MATA, morte, PUXAO, inclina, acerto, refaz, guia, medicao, estaveis, REAL, vez, fisher, compara, RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
+  // Velocidade da app: o mesmo gesto tem de puxar aqui o que puxou no PUBG
+  function velocidade(al, k, base, pux, ms) {
+    if (!pux || !base) return null; const p = al.map(a => { const i = Math.min(5, (a.g || []).length); return i < 3 ? null : -a.g[i - 1][1] / ((i - 1) * ms / 1000); }).filter(x => x != null);
+    const m = mediana(p); return p.length < 5 || m < 0.2 ? null : Math.max(0.1, Math.min(2, k * pux * base / 100 / m));
+  }
+  // Repete as rajadas gravadas com outras sensibilidades: a parte da mira que veio do gesto cresce ou encolhe, o recuo fica igual.
+  // Para cada valor procura também a melhor altura de começo, igual para todas. Supõe o mesmo gesto, por isso não sai de 30% à volta
+  // al: rajadas com b (tiros), g (gesto acumulado em graus), d (metros) e f (correção da velocidade da app)
+  function simula(al, base, min, rnd = Math.random) {
+    const V = [], H = []; for (let v = Math.ceil(Math.max(min, base * 0.7) / 5) * 5; v <= Math.min(400, base * 1.3); v += 5) V.push(v); if (!V.includes(base)) V.push(base);
+    for (let h = -0.3; h < 0.31; h += 0.03) H.push(+h.toFixed(2));
+    const M = al.map(a => { const q = a.b.map((t, i) => [t, a.g[i] || [0, 0]]).filter(x => x[0][0] <= META.tiros), f0 = a.f || 1, m = cm(1, a.d);
+      return V.map(v => { const f = f0 * v / base - 1; return H.map(h => { let s = 0; for (const [t, g] of q) s += 1 / (1 + Math.exp((Math.hypot(t[1] + f * g[0] * m, t[2] + (f * g[1] + h) * m - 74) - 14) / 4)); return s / q.length; }); }); });
+    const melhor = ix => { let o = null; const por = V.map((v, i) => { let r = null; H.forEach((h, j) => { let s = 0; for (const x of ix) s += M[x][i][j]; s /= ix.length; if (!r || s > r.m) r = { v, h, m: s }; }); return r; }); for (const x of por) if (!o || x.m > o.m) o = x; return { o, b: por[V.indexOf(base)] }; };
+    const t = melhor(al.map((_, i) => i)), d = Math.sign(t.o.v - base); let c = 0; const B = 120;
+    if (d) for (let z = 0; z < B; z++) { const r = melhor(al.map(() => Math.floor(rnd() * al.length))); if (Math.sign(r.o.v - base) === d) c++; }
+    return { v: t.o.v, h: t.o.h, m: t.o.m, mb: t.b.m, certeza: c / B, n: V.length };
+  }
+  // Junta a simulação e os testes já feitos. t = [{v, m}]; ao fim de 5 valores fica com o melhor, para não andar às voltas
+  function escolhe(s, b, t, p, min) {
+    const m = t.slice().sort((x, y) => y.m - x.m || Math.abs(x.v - b) - Math.abs(y.v - b))[0] || { v: b };
+    if (t.length >= 5) return m.v === b ? { v: b, por: 'fim' } : { v: m.v, por: 'volta' };
+    if (s.v !== b && s.certeza >= 0.7 && !t.some(x => x.v !== b && Math.abs(x.v - s.v) < 8)) return { v: s.v, por: 'simula' };
+    return proximo(b, t, null, Math.sign(s.v - b), p, min);
+  }
+  const api = { escolhe, RAMPA, PUXA, velocidade, simula, estima, proximo, COB, abrigo, espreita, baixo, tapa, MINIMO, alvo, MATA, morte, PUXAO, inclina, acerto, refaz, guia, medicao, estaveis, REAL, vez, fisher, compara, RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
   if (typeof module !== 'undefined') module.exports = api; else g.N = api;
 })(this);

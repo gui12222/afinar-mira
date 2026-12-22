@@ -127,7 +127,7 @@ ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-betw
 </main>
 <div id="st" hidden><canvas id="cv"></canvas><div id="hud"></div><div id="fb"></div>
 <button id="t2" class="tiro">Fogo</button><button id="t1" class="tiro">Fogo</button><button id="sair">Sair</button><div id="aj" hidden><span id="ajt"></span><div id="aj2" hidden><button id="ab"></button><button id="ac">Centrar</button><button id="ah"></button><button id="av"></button><button id="ao"></button><button id="mb"></button><button id="rb">Repor botões</button></div><div><button id="am">− lento</button><button id="aM">+ rápido</button><button id="aq"></button><button id="ax">Mais</button><button id="ag" class="ok">Guardar</button></div></div><div id="msg"></div></div>
-<script src="nucleo.js?v=18"></script>
+<script src="nucleo.js?v=19"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pc=v=>Math.round(v*100)+'%',agora=()=>performance.now();
@@ -157,6 +157,9 @@ if(cfg.tv!==15){cfg.tv=15;const c=cfg.m?.['4x'];if(c&&c.ads&&c.ads<=140&&(c.arma
   c.l.girora={v:160,de:c.ads,p:10,dir:1,fase:'prop',j:[],h:[],mau:0,av:'',dica:'',txt:(era<120?`Tinhas ${era}% guardado, que é baixo demais para a 4x. `:'')+'Nos vídeos do PUBG, a 140% a mira ainda subiu. Experimenta aqui 160%: a app corrige a partir daí.'}}}
 // v17: volta a fazer as contas do último teste, agora com as rajadas curtas e com um próximo valor
 if(cfg.tw!==17){cfg.tw=17;for(const i in cfg.m){const l=cfg.m[i].l||{};for(const q in l)if(l[q].fase==='prop'&&l[q].v===l[q].de)Object.assign(l[q],{fase:'app',av:'Falta igualar'})}}
+// v19: recuo tiro a tiro medido no vídeo; os testes antigos tinham recuo a mais e já não contam
+if(cfg.ty!==19){cfg.ty=19;cfg.kc=0;const c=cfg.m?.['4x'];for(const i in cfg.m)if(cfg.m[i].l)delete cfg.m[i].l.girora;if(c&&c.ads&&c.ads!==160&&(c.arma||'M416')==='M416'){c.l??={};
+  c.l.girora={v:160,de:c.ads,p:10,dir:0,fase:'prop',j:[],h:[],mau:0,av:'',dica:'',txt:'Os testes anteriores não contam: o recuo da app era mais forte e irregular do que o do PUBG. Já está corrigido.'}}}
 preenche();if(!cfg.v2){cfg.v2=1;cfg.tipo='se';for(const i in cfg.m)if(cfg.m[i].kd===N.MIRAS[i]?.fov)delete cfg.m[i].kd}
 const M=()=>N.MIRAS[cfg.mira],C=()=>(cfg.m[cfg.mira]??={}),num=v=>{v=+v;return v>=0&&v<=400?Math.round(v):null};
 // Cada controlo tem duas sensibilidades: antes de disparar (f[0]) e durante o disparo (f[1])
@@ -258,13 +261,13 @@ function resultado(){
 /* ---------- ciclo: app, jogo, nova sugestão ---------- */
 const chL=()=>ctl()+cfg.tipo;
 function L(){const c=C();for(const q in c.l)if(/Falta medir o recuo/.test(c.l[q].av))c.l[q].av='';const k=chL(),b=base();c.l??={};let l=c.l[k];if(!l||(l.fase!=='prop'&&l.v!==b)||(l.fase==='prop'&&l.de!==b))l=c.l[k]={v:b||0,de:b||0,p:b?N.passo(b):5,dir:0,fase:'app',j:[],h:[],txt:''};
-  if(l.fase==='app'&&/Falta igualar/.test(l.av||'')){const r=runs.filter(x=>x.mira===cfg.mira&&x.tipo===cfg.tipo&&x.ctl===ctl()&&x.base===l.v&&x.vals.length===1&&(x.tipo==='ra'?x.rv===4:!(cfg.ka&&x.ctl==='giro'&&!x.cal))).at(-1);l.av='';
+  if(l.fase==='app'&&/Falta igualar/.test(l.av||'')){const r=runs.filter(x=>x.mira===cfg.mira&&x.tipo===cfg.tipo&&x.ctl===ctl()&&x.base===l.v&&x.vals.length===1&&(x.tipo==='ra'?x.rv===5:!(cfg.ka&&x.ctl==='giro'&&!x.cal))).at(-1);l.av='';
     if(r&&!(r.tipo==='se'&&r.alvos.some(a=>a.l==null))){acerta(r);const g=iguais(r);sugere(l,conta(classes(g)),r.cal,r.rec||!!N.RECUO[r.mira+r.arma]);direto(l,g);l.txt=junto(g)+l.txt;if(r.tipo==='ra'&&l.v===l.de&&!falhas(r.alvos).lat)l.txt+=onde({...r,alvos:g.flatMap(x=>x.alvos),m:N.MIRAS[r.mira],A:N.ARMAS[r.arma]});l.mau=mau(r)?1:0;explora(l,g);l.txt=(r.tipo==='ra'?resumoF(r):resumoAS(r))+l.txt;l.dica=dica(r);salvaCfg()}}
   return l}
 // Acerta a velocidade da app: o mesmo gesto tem de puxar aqui o que puxou nos vídeos do PUBG
-function acerta(r){if(cfg.ka||r.cal||r.ctl!=='giro'||r.tipo!=='ra'||r.rv!==4)return;const q=r.mira+r.arma,k=N.acerto(r.alvos,r.k,r.base,N.RECUO[q],N.PUXAO[q]);if(k){cfg.kb=+k.toFixed(4);cfg.ka=1;salvaCfg()}}
+function acerta(r){if(cfg.kc||r.ctl!=='giro'||r.tipo!=='ra'||r.rv!==5||C()[CT.giro.k])return;const k=N.velocidade(r.alvos,r.k,r.base,N.PUXA[r.mira+r.arma],N.ARMAS[r.arma].ms);if(k){cfg.kb=+k.toFixed(4);cfg.ka=cfg.kc=1;salvaCfg()}}
 // Resultado de cada rajada; as que foram feitas antes do acerto são recalculadas com a velocidade certa
-const classes=g=>g.flatMap(x=>x.alvos.map(a=>cfg.ka&&!x.cal&&x.ctl==='giro'&&x.tipo==='ra'&&x.rv===4&&N.RECUO[x.mira+x.arma]?N.refaz(a,x.k,cfg.kb,N.RECUO[x.mira+x.arma],N.MIRAS[x.mira].salto):a.r));
+const classes=g=>g.flatMap(x=>x.alvos.map(a=>cfg.ka&&!x.cal&&x.ctl==='giro'&&x.tipo==='ra'&&x.rv===5&&N.RECUO[x.mira+x.arma]?N.refaz(a,x.k,cfg.kb,N.RECUO[x.mira+x.arma],N.MIRAS[x.mira].salto):a.r));
 const conta=j=>{const c={a:0,n:0,pa:0,c:0};for(const x of j)c[x]++;return c};
 const ROT={se:{a:'Ficou para trás',n:'Ficou perto',pa:'Passou ou tremeu',c:'Não deu para ver'},ap:{a:'Ficou aquém',n:'No alvo',pa:'Passou o alvo',c:'Disparei cedo demais'},ra:{a:'Subiu ou ficou para trás',n:'Ficou firme',pa:'Desceu ou passou',c:'Não deu para ver'}};
 const PROV=' Valor provisório, porque a velocidade da app ainda é aproximada.';
@@ -272,25 +275,35 @@ const PROV=' Valor provisório, porque a velocidade da app ainda é aproximada.'
 const iguais=r=>runs.filter(x=>x.mira===r.mira&&!!x.cal===!!r.cal&&(!r.cal||x.k===r.k)&&(x.pr||0)===(r.pr||0)&&x.tipo===r.tipo&&x.ctl===r.ctl&&x.arma===r.arma&&x.base===r.base&&(x.tipo!=='ra'||x.rv===r.rv)&&x.vals.length===1&&!(x.tipo==='se'&&x.alvos.some(a=>a.l==null)));
 const junto=g=>g.length>1?`Juntei ${g.length} testes com ${g[0].base}%. `:'';
 // Para onde falham as balas: lado = +1 direita, -1 esquerda, 0 sem lado dominante
-function falhas(a){const b=a.flatMap(x=>x.b||[]),f=b.filter(x=>!x[3]),l=f.filter(x=>x[2]<=88&&x[2]>=-90),di=l.filter(x=>x[1]>0).length,es=l.length-di;
+function falhas(a){const b=a.flatMap(x=>(x.b||[]).map(q=>[...q,x.co])),f=b.filter(x=>!x[3]),l=f.filter(x=>x[4]?Math.abs(x[1])>14&&Math.abs(x[1])>=Math.abs(x[2]-74):x[2]<=88&&x[2]>=-90),di=l.filter(x=>x[1]>0).length,es=l.length-di;
   return{t:b.length,f:f.length,di,es,muito:b.length>=30&&f.length>b.length/2,lat:b.length>=30&&l.length>f.length/2,lado:l.length>=10&&Math.max(di,es)>=2*Math.min(di,es)?(di>es?1:-1):0}}
 const resumoF=(r,x=falhas(r.alvos))=>{const b=r.alvos.flatMap(a=>a.b||[]);if(!b.length)return'';const t3=b.filter(q=>q[0]<=3),e=N.estaveis(r.alvos),u=r.alvos.filter(a=>a.nt>=N.META.cab);
   const m=r.alvos.filter(a=>a.b?.length).map(a=>N.morte(a.b)),mt=m.filter(x=>x);
   return(r.arma==='Caçadeira'?'':`Mataste em ${mt.length} de ${m.length} rajadas${mt.length?`, a meio ao ${Math.round(N.mediana(mt))}.º tiro`:''}. Com 3 na cabeça em 7 tiros: ${u.filter(a=>a.cab>=N.META.cab).length}.\n`)+
   `Precisão: ${b.length-x.f} de ${b.length} balas no boneco, ${b.filter(q=>q[3]===2).length} na cabeça. Nos 3 primeiros tiros: ${t3.filter(q=>q[3]).length} de ${t3.length}.\n`+
-  (e.n?`Estabilidade: ${e.ok} de ${e.n} rajadas estáveis; em altura ${e.y}, para os lados ${e.x}.\n`:'')+
-  (x.muito&&x.lat?`O erro principal é para o lado: ${x.di} pela direita e ${x.es} pela esquerda. ${x.lado?'Falhar quase sempre para o mesmo lado vem do gesto, não da sensibilidade.':''}\n`:'')};
+  (e.n&&!r.alvos.some(a=>a.co)?`Estabilidade: ${e.ok} de ${e.n} rajadas estáveis; em altura ${e.y}, para os lados ${e.x}.\n`:'')+
+  (r.alvos.some(a=>a.co)?(()=>{const f=b.filter(q=>!q[3]),lt=x.di+x.es,ci=f.filter(q=>q[2]>74&&!(Math.abs(q[1])>14&&Math.abs(q[1])>=Math.abs(q[2]-74))).length;return f.length?`Falhas: ${ci} por cima da cabeça, ${f.length-ci-lt} por baixo (na pedra), ${lt} para os lados.\n`:''})():'')+(x.muito&&x.lat?`O erro principal é para o lado: ${x.di} pela direita e ${x.es} pela esquerda. ${x.lado?'Falhar quase sempre para o mesmo lado vem do gesto, não da sensibilidade.':''}\n`:'')};
 const boas=r=>r.tipo==='se'?N.media(r.alvos.map(a=>a.s)):r.alvos.filter(a=>r.arma==='Caçadeira'?a.ok:a.s>0).length/(r.alvos.length||1);
 const resumoAS=r=>{if(r.tipo==='se')return`Estiveste ${pc(boas(r))} do tempo em cima do boneco. A meta é metade.\n`;const n=r.alvos.length,q=r.alvos.filter(a=>a.t!=null).map(a=>a.t),cab=r.alvos.filter(a=>(a.b||[]).some(b=>b[3]===2)).length;
   return`Acertaste ${Math.round(boas(r)*n)} de ${n} tiros${r.arma==='Caçadeira'?' em cheio':`, ${cab} na cabeça`}${q.length?`, a meio em ${N.mediana(q).toFixed(1).replace('.',',')} s`:''}. A meta é ${r.pr>=2?'um terço':'metade'}.\n`};
 const mau=r=>{if(r.tipo!=='ra')return r.alvos.length>=8&&boas(r)<(r.pr>=2&&r.tipo==='ap'?1/3:.5);if(r.arma==='Caçadeira')return false;const u=r.alvos.filter(a=>a.b?.length>=3);if(u.length<5)return r.alvos.length>=8;return u.filter(a=>N.morte(a.b)).length<u.length/(r.pr>=2?3:2)};
 // Recuo conhecido: vai direto ao valor que o anula, em vez de andar 10 em 10. No máximo 25% por teste
-function direto(l,g){const r=g[0],q=r.mira+r.arma,R=r.tipo==='ra'&&r.ctl==='giro'&&N.RECUO[q];if(!R||l.fase!=='prop')return;
+function direto(l,g){if(g[0].alvos.some(a=>a.g))return;const r=g[0],q=r.mira+r.arma,R=r.tipo==='ra'&&r.ctl==='giro'&&N.RECUO[q];if(!R||l.fase!=='prop')return;
   const n=l.v===l.de?null:N.alvo(g.flatMap(x=>x.alvos.map(a=>({a,k:x.k}))),r.cal?null:cfg.kb,r.base,R),d=Math.sign(l.v-l.de);let v=l.v;
   if(n&&Math.sign(n-l.de)===d&&Math.abs(n-l.de)>Math.abs(l.v-l.de)){v=n;l.p=Math.max(5,Math.round(Math.abs(n-l.de)/2))}
   if(N.MINIMO[q]&&v<N.MINIMO[q]){v=N.MINIMO[q];l.dir=0}l.v=v;salvaCfg()}
 // Ainda não está boa e as contagens não apontam um lado: há sempre um próximo valor a testar, até se saber qual foi o melhor
-function explora(l,g){l.mel='';const r=g[0];if(!l.mau||l.v!==l.de||l.fase!=='prop')return;if(r.tipo==='ra'&&g.flatMap(x=>x.alvos).filter(a=>a.b?.length>=3).length<5){l.mel='Deste quase sempre 1 ou 2 tiros, e com isso não consigo calcular a sensibilidade. Repete com 3 ou mais tiros por rajada.';return}
+function explora(l,g){l.mel='';const r=g[0],al=g.flatMap(x=>x.alvos.map(a=>({...a,f:(C()[CT[r.ctl].k]||r.ctl!=='giro'?1:(cfg.kb||x.k)/x.k)}))).filter(a=>a.g&&a.b?.length>=3);
+  if(r.alvos.some(a=>a.co)){const b=r.base,q=r.mira+r.arma,mi=N.MINIMO[q]||1;l.v=l.de=b;l.dir=0;l.fase='prop';l.txt=junto(g);
+    if(al.length<5){if(l.mau)l.mel='Deste quase sempre 1 ou 2 tiros, e com isso não consigo calcular a sensibilidade. Repete com 3 ou mais tiros por rajada.';return}
+    const s=N.simula(al,b,mi),h=s.h*Math.PI/180*200*100,p=x=>Math.round(x*100),on=Math.abs(h)<8?'':` Começa também uns ${Math.round(Math.abs(h)/5)*5} cm mais ${h<0?'abaixo':'acima'}.`;
+    if(!l.mau){l.txt+=on;return}
+    const t={};for(const x of runs)if(x.mira===r.mira&&x.tipo===r.tipo&&x.ctl===r.ctl&&x.arma===r.arma&&x.rv===r.rv&&(x.pr||0)===(r.pr||0)&&x.k===r.k&&x.vals.length===1)(t[x.base]??=[]).push(...x.alvos.map(a=>a.s));
+    const n=N.escolhe(s,b,Object.keys(t).map(v=>({v:+v,m:N.media(t[v])})),N.passo(b),mi);
+    if(n.por==='simula'){l.v=n.v;l.txt+=`Repeti as tuas ${al.length} rajadas com ${s.n} sensibilidades, usando o movimento que fizeste. Tiros na cabeça: ${p(s.mb)}% com ${b}%, ${p(s.m)}% com ${s.v}% (estimativa).${on}`;return}
+    if(n.por==='fim'){l.mau=0;l.txt+=`Dos valores que testaste (${Object.keys(t).join(', ')}%), ${b}% foi o que acertou mais, e a simulação não encontra outro melhor. É a melhor para ti neste momento.${on}`;return}
+    l.v=n.v;l.txt+=`Repeti as tuas ${al.length} rajadas com ${s.n} sensibilidades e nenhuma ganha com clareza.${n.por==='volta'?` Dos valores testados, ${n.v}% foi o que acertou mais.`:' Testa o valor ao lado, para comparar com tiros a sério.'}${on}`;return}
+  if(!l.mau||l.v!==l.de||l.fase!=='prop')return;if(r.tipo==='ra'&&g.flatMap(x=>x.alvos).filter(a=>a.b?.length>=3).length<5){l.mel='Deste quase sempre 1 ou 2 tiros, e com isso não consigo calcular a sensibilidade. Repete com 3 ou mais tiros por rajada.';return}
   const c=conta(classes(g)),b=r.base,q=r.mira+r.arma;if(r.tipo==='ap'&&c.c*2>=c.a+c.n+c.pa+c.c)return;
   const R=r.tipo==='ra'&&r.ctl==='giro'&&N.RECUO[q],e=R?N.estima(g.flatMap(x=>x.alvos.map(a=>({a,k:x.k}))),r.cal?null:cfg.kb,b,R):null;
   const t={};for(const x of runs)if(x.mira===r.mira&&x.tipo===r.tipo&&x.ctl===r.ctl&&x.arma===r.arma&&x.rv===r.rv&&(x.pr||0)===(r.pr||0)&&x.vals.length===1)(t[x.base]??=[]).push(...x.alvos.map(a=>a.s));
@@ -337,7 +350,7 @@ function ciclico(){
   const uteis=cfg.tipo!=='ap'?n-c.c:n;$('nova').disabled=uteis<10;$('nova').textContent=uteis<10?`Faltam ${10-uteis}`:'Dar nova sugestão';guiao(l,f)}
 const regista=x=>{const l=L();if(l.fase!=='jogo')return;l.j.push(x);salvaCfg();ciclico()};
 $('mudei').onclick=()=>{const l=L();C()[T().f[qual()]]=l.v;l.de=l.v;l.fase='jogo';l.j=[];salvaCfg();tudo()};
-$('nova').onclick=()=>{const l=L();aplica(l,conta(l.j),10,'jogo');tudo();$('lp').scrollIntoView({block:'start'})};
+$('nova').onclick=()=>{const l=L();const antes=l.v;aplica(l,conta(l.j),10,'jogo');if(cfg.tipo==='ra'&&ctl()==='giro'&&cfg.kb&&l.v!==antes&&!C().k){cfg.kb=+(cfg.kb*antes/l.v).toFixed(4);cfg.kc=1;salvaCfg()}tudo();$('lp').scrollIntoView({block:'start'})};
 $('anula').onclick=()=>{L().j.pop();salvaCfg();ciclico()};
 $('outra').onclick=()=>{const l=L();if(l.fase==='prop'&&l.v!==l.de){C()[T().f[qual()]]=l.v}l.de=l.v;l.fase='app';l.j=[];salvaCfg();tudo()};
 /* ---------- guião: diz que teste falta e o que escrever ---------- */
@@ -366,7 +379,7 @@ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const c=CR();if(
 $('cra').onclick=()=>{CR()?.j.pop();salvaCfg();real()};
 let certo=-1e9;$('crz').onclick=()=>{if(CR()?.j.length&&agora()-certo>4000){certo=agora();$('cre').textContent='Isto apaga as rajadas desta comparação. Toca outra vez para confirmar.';return}certo=-1e9;delete C().real[chR()];salvaCfg();real()};
 $('ib').onclick=()=>{const q=T(),a=$('i1').value,b=$('i2').value,ok=v=>v!==''&&+v>=0&&+v<=400;if(!ok(a)||!ok(b)){$('ie').textContent='Escreve os dois valores, entre 0 e 400.';return}C()[q.f[0]]=Math.round(+a);C()[q.f[1]]=Math.round(+b);$('i1').value=$('i2').value=$('ie').textContent='';salvaCfg();tudo()};
-$('tr').hidden=!!cod?.h;$('te').textContent='Versão 18';$('tb').onclick=()=>{const c=limpa(abreCod($('tc').value));if(!c||!Object.values(c.m).some(q=>Object.keys(q).length)){$('te').textContent='Esse código não tem valores que eu consiga ler. Copia todos os números.';return}localStorage['am.cod']=JSON.stringify(c);delete cfg.hud;gua('am.cfg',cfg);location.reload()};$('tp').onclick=async()=>{try{$('tc').value=await navigator.clipboard.readText();$('tb').click()}catch{$('te').textContent='O iPhone não deixou colar. Mantém o dedo no campo e escolhe «Colar».'}};
+$('tr').hidden=!!cod?.h;$('te').textContent='Versão 19';$('tb').onclick=()=>{const c=limpa(abreCod($('tc').value));if(!c||!Object.values(c.m).some(q=>Object.keys(q).length)){$('te').textContent='Esse código não tem valores que eu consiga ler. Copia todos os números.';return}localStorage['am.cod']=JSON.stringify(c);delete cfg.hud;gua('am.cfg',cfg);location.reload()};$('tp').onclick=async()=>{try{$('tc').value=await navigator.clipboard.readText();$('tb').click()}catch{$('te').textContent='O iPhone não deixou colar. Mantém o dedo no campo e escolhe «Colar».'}};
 $('zero').onclick=()=>{delete C().l[chL()];salvaCfg();tudo()};
 $('amb').onclick=()=>{C().amb=!amb();salvaCfg();tudo()};
 $('cop').onclick=async()=>{try{await navigator.clipboard.writeText(location.href.split('#')[0]);$('cop').textContent='Copiado'}catch{$('cop').textContent=location.host+location.pathname}};
@@ -401,7 +414,7 @@ const ang=()=>screen.orientation?.angle??window.orientation??0,ori=()=>(innerHei
 // Na vertical o palco é virado para o topo ficar à esquerda, tal como na horizontal a 90 graus
 const eixo=()=>N.eixos(innerWidth>innerHeight&&(ang()===270||ang()===-90),cfg.iy,cfg.ip);
 function mov(e){const r=e.rotationRate;if(!r||r.alpha==null)return;const t=agora(),dt=Math.min(.05,(t-(tm||t))/1000);tm=t;w=[r.alpha,r.beta||0,r.gamma||0];
-  if(J&&J.usaG&&(J.fase==='alvo'||J.fase==='segue'||J.livre)){const eix=eixo();const s=sens('giro')/100*J.kg,x=(N.dot(w,eix.y)+(cfg.vol?N.dot(w,eix.r):0))*dt*s,y=N.dot(w,eix.p)*dt*s;J.yaw+=x;J.pitch+=y;if(J.fase!=='livre')J.mg+=Math.hypot(x,y);limite()}}
+  if(J&&J.usaG&&(J.fase==='alvo'||J.fase==='segue'||J.livre)){const eix=eixo();const s=sens('giro')/100*J.kg,x=(N.dot(w,eix.y)+(cfg.vol?N.dot(w,eix.r):0))*dt*s,y=N.dot(w,eix.p)*dt*s;J.yaw+=x;J.pitch+=y;if(J.fogo&&J.ctl==='giro'){J.gx+=x;J.gy+=y}if(J.fase!=='livre')J.mg+=Math.hypot(x,y);limite()}}
 const dorme=ms=>new Promise(r=>setTimeout(r,ms));
 async function sensor(){
   try{ // no iPhone o pedido tem de nascer do toque, por isso vem antes de qualquer espera longa
@@ -491,24 +504,25 @@ function aparece(){J.yaw=J.pitch=0;J.alvo=null;J.marcas=[];$('fb').textContent='
 function nasce(){const m=J.m,d=J.A.bagos?rnd(5,12):rnd(...m.dist),s=Math.random()<.5?-1:1,o=J.tipo==='ap'?rnd(...m.off):m.off[0]*rnd(.3,.8),a=rnd(-.35,.35);
   J.yaw=0;J.pitch=0;J.alvo={d,yaw:s*o*Math.cos(a),pitch:o*Math.sin(a)*.8,v:m.vel*rnd(.4,1)*(Math.random()<.5?-1:1)*(J.tipo==='ra'&&!N.perto(J.mira)?0:1),muda:agora()+rnd(500,1100),fase:0};
   if(!N.perto(J.mira)){J.alvo.yaw0=J.alvo.yaw;J.alvo.cob=N.abrigo(J.tipo);if(J.tipo==='ap')J.alvo.hp=Math.atan(.74/d)/N.R}
-  const hp=J.alvo.pitch+(J.alvo.hp||0),al=Math.hypot(J.alvo.yaw,hp);J.ux=J.alvo.yaw/al;J.uy=hp/al;J.es=[];J.ys=[];J.bl=[];J.mg=J.md=0;J.passou=false;J.disp=0;J.imp=0;J.cab=0;J.pts=0;J.bg=0;J.ls=[];J.t0=agora();J.prim=null;J.ult=-1e4;J.fogo=false;J.fase='alvo';J.ate=J.t0+(m.tempo+(J.tipo==='ra'?2.2:0))*1000}
+  const hp=J.alvo.pitch+(J.alvo.hp||0),al=Math.hypot(J.alvo.yaw,hp);J.ux=J.alvo.yaw/al;J.uy=hp/al;J.es=[];J.ys=[];J.bl=[];J.gs=[];J.gx=J.gy=0;J.mg=J.md=0;J.passou=false;J.disp=0;J.imp=0;J.cab=0;J.pts=0;J.bg=0;J.ls=[];J.t0=agora();J.prim=null;J.ult=-1e4;J.fogo=false;J.fase='alvo';J.ate=J.t0+(m.tempo+(J.tipo==='ra'?2.2:0))*1000}
 // Erro ao longo da linha até ao alvo, em cm: negativo = aquém, positivo = passou
 const erro=()=>N.cm((J.yaw-J.alvo.yaw)*J.ux+(J.pitch-J.alvo.pitch-(J.alvo.hp||0))*J.uy,J.alvo.d);
 function dispara(){const t=J.alvo,A=J.A,hip=J.mira==='hip',gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.3,sp=hip?A.hip:.03;const sk=J.disp?J.m.salto||0:0;let ac=0,cab=false;const n=A.bagos||1;
   for(let i=0;i<n;i++){const x=J.yaw+gauss()*sp,y=J.pitch+sk+gauss()*sp,mx=N.cm(x-t.yaw,t.d)/100,my=N.cm(y-t.pitch,t.d)/100,h=t.cob&&N.tapa(t.cob,N.cm(x-t.yaw0,t.d)/100,my)?'':N.acerta(mx,my+(t.cob?N.baixo(t.cob):0));if(h){ac++;J.bg++;cab||=h==='cabeça'}J.marcas.push({x,y,h});J.bl.push([J.disp+1,Math.round(N.cm(x-t.yaw,t.d)),Math.round(N.cm(y-t.pitch,t.d)),h==='cabeça'?2:h?1:0])}
   if(J.marcas.length>27)J.marcas.splice(0,n);
+  if(!J.disp)J.gx=J.gy=0;J.gs.push([+J.gx.toFixed(3),+J.gy.toFixed(3)]);
   J.ys.push(N.cm(J.pitch+sk-t.pitch,t.d));
   if(!J.prim){const e=erro(),lado=N.cm(Math.abs((J.yaw-t.yaw)*J.uy-(J.pitch-t.pitch-(t.hp||0))*J.ux),t.d),h0=J.es[0],vel=h0&&agora()>h0[0]+15?(e-h0[1])/(agora()-h0[0]):0;
     J.prim={dx:Math.round(N.cm(J.yaw-t.yaw,t.d)),dy:Math.round(N.cm(J.pitch-t.pitch-(t.hp||0),t.d)),c:e<0?-1:1,cedo:e<0&&vel*150>=-e?1:0,lado:lado>Math.abs(e)?1:0,t:+((agora()-J.t0)/1000).toFixed(2)}}
-  if(cab&&J.disp<N.META.tiros)J.cab++;if(ac&&J.disp<N.PERTO.tiros)J.pts++;J.ls.push(N.cm(J.yaw-t.yaw,t.d)*Math.sign(t.v)+12*Math.abs(t.v));J.disp++;J.imp+=ac/n;J.ult=agora();J.pitch+=A.sobe*rnd(.8,1.2);J.yaw+=A.lado*rnd(-1,1);limite();return{ac,cab}}
+  if(cab&&J.disp<N.META.tiros)J.cab++;if(ac&&J.disp<N.PERTO.tiros)J.pts++;J.ls.push(N.cm(J.yaw-t.yaw,t.d)*Math.sign(t.v)+12*Math.abs(t.v));J.disp++;J.imp+=ac/n;J.ult=agora();const me=!!N.RECUO[J.mira+J.arma];J.pitch+=A.sobe*(me?N.RAMPA[J.disp-1]??1:1)*(me?rnd(.9,1.1):rnd(.8,1.2));J.yaw+=(me?.04:A.lado)*rnd(-1,1);limite();return{ac,cab}}
 function fim(r){const pt=N.perto(J.mira),cz=!!J.A.bagos,ok=cz?J.bg>=N.PERTO.bagos:J.tipo==='ra'?(pt?J.pts>=N.PERTO.pontos:J.cab>=N.META.cab):J.imp>0;const s=cz?+ok:J.tipo==='ap'?J.imp:pt?Math.min(1,J.pts/N.PERTO.pontos):J.cab/Math.max(5,Math.min(N.META.tiros,J.disp)),p=J.prim,a={v:J.ordem[J.b],s:+s.toFixed(3),o:J.passou?1:0,dx:p?p.dx:null,dy:p?p.dy:null,c:p?p.c:0,t:p?p.t:null};
   if(J.tipo==='ra'){a.cab=J.cab;a.nt=J.disp;const g=N.mirou(J.ys,J.alvo.d,pt?20:N.META.y);a.mi=g==null?null:+g.toFixed(3)}if(J.tipo==='ra'||cz)a.ok=ok?1:0;a.r=J.tipo==='ra'?(pt?N.rajadaPerto(J.ys,J.ls,J.alvo.d):N.rajada(J.ys,J.alvo.d,J.m.salto)):s>0?'n':!p?'a':p.cedo?'c':p.lado||(cz&&Math.hypot(p.dx,p.dy)<25)?'n':p.c<0?'a':'pa';if(J.b>=0){J.tg+=J.mg;J.td+=J.md}
-  a.b=J.bl;a.d=Math.round(J.alvo.d);if(J.b>=0)J.alvos.push(a);J.fase='res';J.ate=agora()+(J.tipo==='ap'?650:1300);J.fogo=false;
+  a.b=J.bl;a.d=Math.round(J.alvo.d);if(J.tipo==='ra'&&J.alvo.cob){a.g=J.gs;a.co=1}if(J.b>=0)J.alvos.push(a);J.fase='res';J.ate=agora()+(J.tipo==='ap'?650:1300);J.fogo=false;
   $('fb').textContent=!p?'Tempo esgotado':cz?(J.bg?`${J.bg} de ${J.A.bagos} bagos${ok?', meta feita':''}`:'Falhou'):J.tipo==='ra'&&pt?`${J.pts} acertos em ${Math.min(N.PERTO.tiros,J.disp)}${ok?', meta feita':''}`:J.tipo==='ra'?`${J.cab} na cabeça em ${Math.min(N.META.tiros,J.disp)}${J.cab>=N.META.cab?', meta feita':''}`:s>0?(r.cab?'Cabeça':'Acertou'):[Math.abs(p.dy)>20?`${Math.abs(p.dy)} cm ${p.dy<0?'abaixo':'acima'}`:'',Math.abs(p.dx)>20?`${Math.abs(p.dx)} cm à ${p.dx<0?'esquerda':'direita'}`:''].filter(Boolean).join(', ')||'Falhou por pouco';porTiro()}
 // Onde bateu cada bala: resumo, mapa no boneco e tabela por número de tiro (cm face ao centro do corpo)
 const LUG=['fora','corpo','cabeça'];
 function balas(r){const b=(r?.alvos||[]).flatMap(a=>a.b||[]);if(!b.length)return'';
-  const q=f=>b.filter(f).length,ci=q(x=>!x[3]&&x[2]>88),bx=q(x=>!x[3]&&x[2]<-90),fo=q(x=>!x[3]),es=q(x=>!x[3]&&x[2]<=88&&x[2]>=-90&&x[1]<0),di=fo-ci-bx-es,med=N.mediana,ra=r.tipo==='ra';
+  const q=f=>b.filter(f).length,ci=q(x=>!x[3]&&x[2]>88),fu=r.alvos.some(a=>a.co)?60:-90,bx=q(x=>!x[3]&&x[2]<fu),fo=q(x=>!x[3]),es=q(x=>!x[3]&&x[2]<=88&&x[2]>=fu&&x[1]<0),di=fo-ci-bx-es,med=N.mediana,ra=r.tipo==='ra';
   const lad=[[ci,'por cima'],[bx,'por baixo'],[es,'à esquerda'],[di,'à direita']].filter(x=>x[0]).map(x=>x.join(' ')).join(', ');
   const t=[];if(ra)for(let k=1;k<=N.TIROS;k++){const g=b.filter(x=>x[0]===k);if(g.length)t.push({k,n:g.length,z:[0,1,2].map(i=>g.filter(x=>x[3]===i).length),x:med(g.map(x=>x[1])),y:med(g.map(x=>x[2]))})}
   const bons=t.filter(x=>x.n>=3),sai=bons.find((x,i)=>i&&x.z[0]>x.n/2&&bons[i-1].z[0]<=bons[i-1].n/2);
@@ -526,7 +540,7 @@ function onde(j){const g=j.alvos.map(a=>a.mi).filter(x=>x!=null);if(g.length<8)r
   return Math.abs(c)<(pt?35:15)?` Onde mirar: a altura está boa, começa como estás a começar.`:` Onde mirar: os tiros 2 a 7 saem ${c>0?'altos':'baixos'}. Começa cerca de ${Math.abs(c)} cm mais ${c>0?'abaixo':'acima'}, a ${d} m.`}
 function porTiro(){if(J.tipo==='ra'&&J.bl.length)$('fb').innerHTML=(J.A.bagos?'':(m=>m?`Morto ao ${m}.º tiro. `:'Não morreu. ')(N.morte(J.bl)))+esc($('fb').textContent)+`<br><span style="font-size:15px;font-weight:500">${J.bl.slice(0,N.TIROS).map(x=>x[0]+' '+LUG[x[3]]).join(' · ')}</span>`}
 function acaba(){const j=J;J=null;
-  if(modo!=='treino'){junta('runs',{ctl:j.ctl,id:'r'+Date.now(),at:Date.now(),mira:j.mira,arma:j.arma,tipo:j.tipo,base:j.base,vals:j.vals,k:j.k,cal:j.cal,S:j.S,usaG:j.usaG,usaD:j.usaD,rec:j.rec,rv:4,pr:N.perto(j.mira)?0:3,alvos:j.alvos});
+  if(modo!=='treino'){junta('runs',{ctl:j.ctl,id:'r'+Date.now(),at:Date.now(),mira:j.mira,arma:j.arma,tipo:j.tipo,base:j.base,vals:j.vals,k:j.k,cal:j.cal,S:j.S,usaG:j.usaG,usaD:j.usaD,rec:j.rec,rv:5,pr:N.perto(j.mira)?0:3,alvos:j.alvos});
     if(j.rap){const l=L(),real=j.cal;acerta(runs.at(-1));const g=iguais(runs.at(-1));sugere(l,conta(classes(g)),real,j.rec);direto(l,g);l.txt=junto(g)+l.txt;if(j.tipo==='se'){const y=Math.round(j.ay/j.nt);if(Math.abs(y)>40)l.txt+=` Em média, a mira ficou ${Math.abs(y)} cm ${y>0?'acima':'abaixo'} do peito.`}if(j.tipo!=='ra'){const ur=runs.at(-1);l.mau=mau(ur)?1:0;explora(l,g);l.txt=resumoAS(ur)+l.txt;salvaCfg()}else if(j.tipo==='ra'&&N.perto(j.mira)){const u=j.alvos.filter(a=>a.nt);if(u.length)l.txt=`5 acertos nos primeiros 6 tiros em ${u.filter(a=>a.ok).length} de ${u.length} rajadas. `+l.txt}if(j.tipo==='ra'){l.txt+=(l.v!==l.de?' Muda só a sensibilidade agora; onde mirar vê-se no teste seguinte.':falhas(j.alvos).lat?'':onde(j));const ur=runs.at(-1);l.mau=mau(ur)?1:0;explora(l,g);l.txt=resumoF(ur)+l.txt;salvaCfg()}const tt=j.tg+j.td,q=tt?(j.ctl==='giro'?j.tg:j.td)/tt:1;if(j.usaG&&j.usaD&&tt){l.txt+=` O ${j.ctl==='giro'?'giroscópio':'dedo'} fez ${pc(q)} do movimento${q<.4?', por isso afina antes o outro':''}.`;salvaCfg()}
       if(!j.cal&&!cfg.ka&&j.tipo!=='ra')l.txt+=PROV;l.av='';l.dica=dica(runs.at(-1));salvaCfg()}}
   botao(modo!=='treino'?`<b>Teste guardado</b>Já tens a nova sensibilidade e o que treinar a seguir.`:'<b>Treino terminado</b>Foi só treino, por isso nada foi guardado.','Ver').then(()=>{fecha();if(j.rap)scrollTo(0,0);else $('res').scrollIntoView({block:'center'})})}
@@ -558,7 +572,7 @@ for(const i of['cv','t1','t2']){const q=$(i);
   q.addEventListener('pointerdown',e=>{dedos.set(e.pointerId,[e.clientX,e.clientY]);try{q.setPointerCapture(e.pointerId)}catch{}});
   for(const x of['pointerup','pointercancel'])q.addEventListener(x,e=>dedos.delete(e.pointerId));
   q.addEventListener('pointermove',e=>{const o=dedos.get(e.pointerId);if(!o)return;const mx=e.clientX-o[0],my=e.clientY-o[1];dedos.set(e.pointerId,[e.clientX,e.clientY]);if(!J)return;if((J.livre&&J.mb||J.pre)&&i!=='cv'){const p=innerHeight>innerWidth,a=(cfg.hud??={})[ori()]??={},g=posHud.g,b=q.style,x0=parseFloat(b.left)+parseFloat(b.width)/2,y0=parseFloat(b.top)+parseFloat(b.height)/2;a[i]=[(x0+(p?my:mx))/g.W,(y0+(p?-mx:my))/g.H];salvaCfg();posHud(g.W,g.H,$('cv').getContext('2d'));return}if(!J.usaD||!(J.fase==='alvo'||J.fase==='segue'||J.livre))return;
-    const p=innerHeight>innerWidth,x=p?my:mx,y=p?-mx:my,f=(modo==='treino'&&J.ctl==='giro'?J.m.fov:J.kd*sens('dedo')/100)/J.W;J.yaw+=x*f;J.pitch-=y*f;if(J.fase!=='livre')J.md+=Math.hypot(x,y)*f;limite()})}
+    const p=innerHeight>innerWidth,x=p?my:mx,y=p?-mx:my,f=(modo==='treino'&&J.ctl==='giro'?J.m.fov:J.kd*sens('dedo')/100)/J.W;J.yaw+=x*f;J.pitch-=y*f;if(J.fogo&&J.ctl==='dedo'){J.gx+=x*f;J.gy-=y*f}if(J.fase!=='livre')J.md+=Math.hypot(x,y)*f;limite()})}
 addEventListener('keydown',e=>{if(e.code==='Space'&&J&&!e.repeat)carrega(e)});addEventListener('keyup',e=>{if(e.code==='Space')larga()});
 $('sair').onclick=()=>{if(J&&J.alvos.length&&$('sair').textContent==='Sair'){$('sair').textContent='Perder teste?';setTimeout(()=>$('sair').textContent='Sair',2500)}else fecha()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&J)fecha()});
