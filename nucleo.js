@@ -12,14 +12,14 @@
   };
   // Aproximações de treino, não são os valores internos do jogo
   const ARMAS = {
-    M416: { ms: 86, sobe: 0.13, lado: 0.05, hip: 0.8 },
+    M416: { ms: 105, sobe: 0.13, lado: 0.05, hip: 0.8 },
     UMP45: { ms: 92, sobe: 0.10, lado: 0.04, hip: 0.6 },
     'Caçadeira': { ms: 750, sobe: 0.9, lado: 0.2, hip: 1.1, bagos: 9 }
   };
   // Graus por tiro. 4x com M416 (coronha, compensador, pente estendido, punho horizontal): medido em 3 carregadores sem compensar, ~51 px em 592 aos 0,5 s
   const RECUO = { '4xM416': 0.28 };
-  // Graus por tiro que o gesto puxou por cada 100% de sensibilidade, nos mesmos vídeos (120% e 140%, 17 rajadas). Supõe o mesmo gesto na app
-  const PUXAO = { '4xM416': 0.182 };
+  // Graus por tiro que o gesto puxou por cada 100% de sensibilidade, nos mesmos vídeos (120% e 140%, 24 rajadas; variam muito entre si). Supõe o mesmo gesto na app
+  const PUXAO = { '4xM416': 0.15 };
   const TIROS = 10, K0 = 0.5, MIN = 20;
   const passo = b => Math.max(5, Math.round(b * 0.07 / 5) * 5);
   // Junto aos limites (1 e 400) os três valores ficam todos do mesmo lado, sem repetidos
