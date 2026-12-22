@@ -176,30 +176,50 @@
   // Tiro em que o boneco morre: 3 na cabeça ou 5 acertos ao todo. É a regra da app (metas do jogador), não os danos oficiais do PUBG
   const MATA = { cab: 3, tot: 5 };
   function morte(b) { let c = 0, t = 0; for (const q of b.slice().sort((x, y) => x[0] - y[0])) { if (q[3]) t++; if (q[3] === 2) c++; if (c >= MATA.cab || t >= MATA.tot) return q[0]; } return 0; }
-  // ---- Cobertura na 4x e na 3x: o inimigo espreita, mexe-se, esconde-se e às vezes sai. Medidas em metros face ao centro do corpo ----
+  // ---- Cobertura na 4x e na 3x: o inimigo espreita, mexe-se e esconde-se. Medidas em metros face ao centro do corpo ----
   // Tempos e tamanhos escolhidos por nós para imitar o vídeo de combate; não são valores oficiais
-  const COB = { w: 3.2 };
+  const COB = { w: 3.2, y: 0.6 }; // a pedra tapa tudo até ao queixo: só a cabeça fica à vista
   function abrigo(tipo, rnd = Math.random) {
     const ap = tipo === 'ap';
-    return { w: COB.w, ap, y: ap ? -0.35 : rnd() < 0.6 ? 0.5 : 0.15, x: (rnd() - 0.5) * 3, v: 0, e: ap ? 1 : 0, s: rnd() < 0.5 ? -1 : 1, modo: 'espreita', falta: 1.8 + 1.4 * rnd(), anda: rnd() < 0.6 };
+    return { w: COB.w, ap, y: COB.y, x: (rnd() - 0.5) * 3, v: 0, e: ap ? 1 : 0, s: rnd() < 0.5 ? -1 : 1, modo: 'espreita', falta: 1.8 + 1.4 * rnd(), anda: rnd() < 0.6 };
   }
   function espreita(o, dt, rnd = Math.random) {
     o.falta -= dt;
     if (o.falta <= 0) {
       if (o.modo === 'espreita') {
-        if (!o.ap && rnd() < 0.25) { o.modo = 'sai'; o.falta = 2.2; o.s = o.x < 0 ? -1 : 1; }
-        else if (o.ap) { o.s = -o.s; o.falta = 0.6 + 0.8 * rnd(); o.anda = rnd() < 0.7; }
+        if (o.ap) { o.s = -o.s; o.falta = 0.6 + 0.8 * rnd(); o.anda = rnd() < 0.7; }
         else { o.modo = 'baixa'; o.falta = 0.6 + 0.4 * rnd(); }
       } else { o.modo = 'espreita'; o.falta = 1.8 + 1.4 * rnd(); o.s = rnd() < 0.5 ? -1 : 1; o.anda = rnd() < 0.6; }
     }
     const fora = Math.abs(o.x) > o.w - 0.6;
-    if (o.modo === 'sai') o.q = Math.abs(o.x) < o.w + 0.9 ? 3 * o.s : 0;
-    else { if (fora) o.s = o.x > 0 ? -1 : 1; o.q = o.modo === 'baixa' ? 1.2 * o.s : fora ? 3 * o.s : o.anda ? 0.45 * o.s : 0; }
+    if (fora) o.s = o.x > 0 ? -1 : 1;
+    o.q = o.modo === 'baixa' ? 1.2 * o.s : o.anda || fora ? 0.45 * o.s : 0;
     o.v += (o.q - o.v) * Math.min(1, dt * 9); o.x += o.v * dt;
     const alvo = o.modo === 'baixa' ? 0 : 1; o.e += Math.sign(alvo - o.e) * Math.min(Math.abs(alvo - o.e), dt * 4.5); return o;
   }
   const baixo = o => (1 - o.e) * 1.2;
   const tapa = (o, x, y) => Math.abs(x) < o.w && y < o.y;
-  const api = { COB, abrigo, espreita, baixo, tapa, MINIMO, alvo, MATA, morte, PUXAO, inclina, acerto, refaz, guia, medicao, estaveis, REAL, vez, fisher, compara, RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
+  // Junta todas as rajadas, também as curtas (3 ou mais tiros): quanto sobe a mira por tiro e que valor anula isso
+  // l como em alvo(); devolve null se houver poucas balas; er = erro-padrão do valor
+  function estima(l, kn, base, rec) {
+    let W = 0, S = 0; const g = [];
+    for (const { a, k } of l) {
+      const p = (a.b || []).filter(q => q[0] >= 2 && q[0] <= META.tiros).map(q => [q[0], Math.atan(q[2] / 100 / (a.d || 183)) / R]); if (p.length < 2) continue;
+      const mx = media(p.map(q => q[0])), my = media(p.map(q => q[1])), w = p.reduce((s, q) => s + (q[0] - mx) ** 2, 0), i = p.reduce((s, q) => s + (q[0] - mx) * (q[1] - my), 0) / w, u = (rec - i) * (kn ? kn / k : 1);
+      g.push([w, u]); W += w; S += w * u;
+    }
+    if (g.length < 6) return null; const m = S / W, ep = Math.sqrt(g.reduce((s, q) => s + (q[0] * (q[1] - m)) ** 2, 0)) / W;
+    if (m < 0.02) return { v: 400, er: 400 };
+    return { v: base * rec / m, er: base * rec / m * ep / m };
+  }
+  // Próximo valor quando ainda não está boa. t = [{v, m}] já testados; e = estima(); dir = lado das contagens
+  function proximo(b, t, e, dir, p, min) {
+    const lim = v => Math.max(min, Math.min(400, Math.round(v / 5) * 5)), visto = v => t.some(x => Math.abs(x.v - v) < 4);
+    if (e) { const v = lim(Math.max(b * .75, Math.min(b * 1.25, e.v))); if (Math.abs(v - b) >= 5 && Math.abs(e.v - b) > 2 * e.er && !visto(v)) return { v, por: 'balas' }; if (Math.abs(e.v - b) > e.er) dir = Math.sign(e.v - b); }
+    const m = t.slice().sort((x, y) => y.m - x.m || Math.abs(x.v - b) - Math.abs(y.v - b))[0] || { v: b }, d = dir || 1;
+    for (const v of [lim(m.v + d * p), lim(m.v - d * p)]) if (!visto(v) && v !== b) return { v, por: 'lado' };
+    return m.v === b ? { v: b, por: 'fim' } : { v: m.v, por: 'volta' };
+  }
+  const api = { estima, proximo, COB, abrigo, espreita, baixo, tapa, MINIMO, alvo, MATA, morte, PUXAO, inclina, acerto, refaz, guia, medicao, estaveis, REAL, vez, fisher, compara, RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
   if (typeof module !== 'undefined') module.exports = api; else g.N = api;
 })(this);
