@@ -127,7 +127,7 @@ ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-betw
 </main>
 <div id="st" hidden><canvas id="cv"></canvas><div id="hud"></div><div id="fb"></div>
 <button id="t2" class="tiro">Fogo</button><button id="t1" class="tiro">Fogo</button><button id="sair">Sair</button><div id="aj" hidden><span id="ajt"></span><div id="aj2" hidden><button id="ab"></button><button id="ac">Centrar</button><button id="ah"></button><button id="av"></button><button id="ao"></button><button id="mb"></button><button id="rb">Repor botões</button></div><div><button id="am">− lento</button><button id="aM">+ rápido</button><button id="aq"></button><button id="ax">Mais</button><button id="ag" class="ok">Guardar</button></div></div><div id="msg"></div></div>
-<script src="nucleo.js?v=17"></script>
+<script src="nucleo.js?v=18"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pc=v=>Math.round(v*100)+'%',agora=()=>performance.now();
@@ -283,14 +283,15 @@ const resumoF=(r,x=falhas(r.alvos))=>{const b=r.alvos.flatMap(a=>a.b||[]);if(!b.
 const boas=r=>r.tipo==='se'?N.media(r.alvos.map(a=>a.s)):r.alvos.filter(a=>r.arma==='Caçadeira'?a.ok:a.s>0).length/(r.alvos.length||1);
 const resumoAS=r=>{if(r.tipo==='se')return`Estiveste ${pc(boas(r))} do tempo em cima do boneco. A meta é metade.\n`;const n=r.alvos.length,q=r.alvos.filter(a=>a.t!=null).map(a=>a.t),cab=r.alvos.filter(a=>(a.b||[]).some(b=>b[3]===2)).length;
   return`Acertaste ${Math.round(boas(r)*n)} de ${n} tiros${r.arma==='Caçadeira'?' em cheio':`, ${cab} na cabeça`}${q.length?`, a meio em ${N.mediana(q).toFixed(1).replace('.',',')} s`:''}. A meta é ${r.pr>=2?'um terço':'metade'}.\n`};
-const mau=r=>{if(r.tipo!=='ra')return r.alvos.length>=8&&boas(r)<(r.pr>=2&&r.tipo==='ap'?1/3:.5);if(r.arma==='Caçadeira')return false;const u=r.alvos.filter(a=>a.b?.length>=3);return u.length>=5&&u.filter(a=>N.morte(a.b)).length<u.length/(r.pr>=2?3:2)};
+const mau=r=>{if(r.tipo!=='ra')return r.alvos.length>=8&&boas(r)<(r.pr>=2&&r.tipo==='ap'?1/3:.5);if(r.arma==='Caçadeira')return false;const u=r.alvos.filter(a=>a.b?.length>=3);if(u.length<5)return r.alvos.length>=8;return u.filter(a=>N.morte(a.b)).length<u.length/(r.pr>=2?3:2)};
 // Recuo conhecido: vai direto ao valor que o anula, em vez de andar 10 em 10. No máximo 25% por teste
 function direto(l,g){const r=g[0],q=r.mira+r.arma,R=r.tipo==='ra'&&r.ctl==='giro'&&N.RECUO[q];if(!R||l.fase!=='prop')return;
   const n=l.v===l.de?null:N.alvo(g.flatMap(x=>x.alvos.map(a=>({a,k:x.k}))),r.cal?null:cfg.kb,r.base,R),d=Math.sign(l.v-l.de);let v=l.v;
   if(n&&Math.sign(n-l.de)===d&&Math.abs(n-l.de)>Math.abs(l.v-l.de)){v=n;l.p=Math.max(5,Math.round(Math.abs(n-l.de)/2))}
   if(N.MINIMO[q]&&v<N.MINIMO[q]){v=N.MINIMO[q];l.dir=0}l.v=v;salvaCfg()}
 // Ainda não está boa e as contagens não apontam um lado: há sempre um próximo valor a testar, até se saber qual foi o melhor
-function explora(l,g){l.mel='';const r=g[0];if(!l.mau||l.v!==l.de||l.fase!=='prop')return;const c=conta(classes(g)),b=r.base,q=r.mira+r.arma;if(r.tipo==='ap'&&c.c*2>=c.a+c.n+c.pa+c.c)return;
+function explora(l,g){l.mel='';const r=g[0];if(!l.mau||l.v!==l.de||l.fase!=='prop')return;if(r.tipo==='ra'&&g.flatMap(x=>x.alvos).filter(a=>a.b?.length>=3).length<5){l.mel='Deste quase sempre 1 ou 2 tiros, e com isso não consigo calcular a sensibilidade. Repete com 3 ou mais tiros por rajada.';return}
+  const c=conta(classes(g)),b=r.base,q=r.mira+r.arma;if(r.tipo==='ap'&&c.c*2>=c.a+c.n+c.pa+c.c)return;
   const R=r.tipo==='ra'&&r.ctl==='giro'&&N.RECUO[q],e=R?N.estima(g.flatMap(x=>x.alvos.map(a=>({a,k:x.k}))),r.cal?null:cfg.kb,b,R):null;
   const t={};for(const x of runs)if(x.mira===r.mira&&x.tipo===r.tipo&&x.ctl===r.ctl&&x.arma===r.arma&&x.rv===r.rv&&(x.pr||0)===(r.pr||0)&&x.vals.length===1)(t[x.base]??=[]).push(...x.alvos.map(a=>a.s));
   const n=N.proximo(b,Object.keys(t).map(v=>({v:+v,m:N.media(t[v])})),e,Math.sign(c.a-c.pa),N.passo(b),N.MINIMO[q]||1);
@@ -365,7 +366,7 @@ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const c=CR();if(
 $('cra').onclick=()=>{CR()?.j.pop();salvaCfg();real()};
 let certo=-1e9;$('crz').onclick=()=>{if(CR()?.j.length&&agora()-certo>4000){certo=agora();$('cre').textContent='Isto apaga as rajadas desta comparação. Toca outra vez para confirmar.';return}certo=-1e9;delete C().real[chR()];salvaCfg();real()};
 $('ib').onclick=()=>{const q=T(),a=$('i1').value,b=$('i2').value,ok=v=>v!==''&&+v>=0&&+v<=400;if(!ok(a)||!ok(b)){$('ie').textContent='Escreve os dois valores, entre 0 e 400.';return}C()[q.f[0]]=Math.round(+a);C()[q.f[1]]=Math.round(+b);$('i1').value=$('i2').value=$('ie').textContent='';salvaCfg();tudo()};
-$('tr').hidden=!!cod?.h;$('te').textContent='Versão 17';$('tb').onclick=()=>{const c=limpa(abreCod($('tc').value));if(!c||!Object.values(c.m).some(q=>Object.keys(q).length)){$('te').textContent='Esse código não tem valores que eu consiga ler. Copia todos os números.';return}localStorage['am.cod']=JSON.stringify(c);delete cfg.hud;gua('am.cfg',cfg);location.reload()};$('tp').onclick=async()=>{try{$('tc').value=await navigator.clipboard.readText();$('tb').click()}catch{$('te').textContent='O iPhone não deixou colar. Mantém o dedo no campo e escolhe «Colar».'}};
+$('tr').hidden=!!cod?.h;$('te').textContent='Versão 18';$('tb').onclick=()=>{const c=limpa(abreCod($('tc').value));if(!c||!Object.values(c.m).some(q=>Object.keys(q).length)){$('te').textContent='Esse código não tem valores que eu consiga ler. Copia todos os números.';return}localStorage['am.cod']=JSON.stringify(c);delete cfg.hud;gua('am.cfg',cfg);location.reload()};$('tp').onclick=async()=>{try{$('tc').value=await navigator.clipboard.readText();$('tb').click()}catch{$('te').textContent='O iPhone não deixou colar. Mantém o dedo no campo e escolhe «Colar».'}};
 $('zero').onclick=()=>{delete C().l[chL()];salvaCfg();tudo()};
 $('amb').onclick=()=>{C().amb=!amb();salvaCfg();tudo()};
 $('cop').onclick=async()=>{try{await navigator.clipboard.writeText(location.href.split('#')[0]);$('cop').textContent='Copiado'}catch{$('cop').textContent=location.host+location.pathname}};
