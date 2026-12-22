@@ -16,8 +16,8 @@
     UMP45: { ms: 92, sobe: 0.10, lado: 0.04, hip: 0.6 },
     'Caçadeira': { ms: 750, sobe: 0.9, lado: 0.2, hip: 1.1, bagos: 9 }
   };
-  // Graus por tiro. 4x com M416: estimativa de 17 rajadas em vídeo, a 120% (7) e a 140% (10), supondo o mesmo gesto nas duas
-  const RECUO = { '4xM416': 0.45 };
+  // Graus por tiro. 4x com M416 (coronha, compensador, pente estendido, punho horizontal): medido em 3 carregadores sem compensar, ~51 px em 592 aos 0,5 s
+  const RECUO = { '4xM416': 0.28 };
   const TIROS = 10, K0 = 0.5, MIN = 20;
   const passo = b => Math.max(5, Math.round(b * 0.07 / 5) * 5);
   // Junto aos limites (1 e 400) os três valores ficam todos do mesmo lado, sem repetidos
