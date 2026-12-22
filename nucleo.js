@@ -176,6 +176,30 @@
   // Tiro em que o boneco morre: 3 na cabeça ou 5 acertos ao todo. É a regra da app (metas do jogador), não os danos oficiais do PUBG
   const MATA = { cab: 3, tot: 5 };
   function morte(b) { let c = 0, t = 0; for (const q of b.slice().sort((x, y) => x[0] - y[0])) { if (q[3]) t++; if (q[3] === 2) c++; if (c >= MATA.cab || t >= MATA.tot) return q[0]; } return 0; }
-  const api = { MINIMO, alvo, MATA, morte, PUXAO, inclina, acerto, refaz, guia, medicao, estaveis, REAL, vez, fisher, compara, RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
+  // ---- Cobertura na 4x e na 3x: o inimigo espreita, mexe-se, esconde-se e às vezes sai. Medidas em metros face ao centro do corpo ----
+  // Tempos e tamanhos escolhidos por nós para imitar o vídeo de combate; não são valores oficiais
+  const COB = { w: 3.2 };
+  function abrigo(tipo, rnd = Math.random) {
+    const ap = tipo === 'ap';
+    return { w: COB.w, ap, y: ap ? -0.35 : rnd() < 0.6 ? 0.5 : 0.15, x: (rnd() - 0.5) * 3, v: 0, e: ap ? 1 : 0, s: rnd() < 0.5 ? -1 : 1, modo: 'espreita', falta: 1.8 + 1.4 * rnd(), anda: rnd() < 0.6 };
+  }
+  function espreita(o, dt, rnd = Math.random) {
+    o.falta -= dt;
+    if (o.falta <= 0) {
+      if (o.modo === 'espreita') {
+        if (!o.ap && rnd() < 0.25) { o.modo = 'sai'; o.falta = 2.2; o.s = o.x < 0 ? -1 : 1; }
+        else if (o.ap) { o.s = -o.s; o.falta = 0.6 + 0.8 * rnd(); o.anda = rnd() < 0.7; }
+        else { o.modo = 'baixa'; o.falta = 0.6 + 0.4 * rnd(); }
+      } else { o.modo = 'espreita'; o.falta = 1.8 + 1.4 * rnd(); o.s = rnd() < 0.5 ? -1 : 1; o.anda = rnd() < 0.6; }
+    }
+    const fora = Math.abs(o.x) > o.w - 0.6;
+    if (o.modo === 'sai') o.q = Math.abs(o.x) < o.w + 0.9 ? 3 * o.s : 0;
+    else { if (fora) o.s = o.x > 0 ? -1 : 1; o.q = o.modo === 'baixa' ? 1.2 * o.s : fora ? 3 * o.s : o.anda ? 0.45 * o.s : 0; }
+    o.v += (o.q - o.v) * Math.min(1, dt * 9); o.x += o.v * dt;
+    const alvo = o.modo === 'baixa' ? 0 : 1; o.e += Math.sign(alvo - o.e) * Math.min(Math.abs(alvo - o.e), dt * 4.5); return o;
+  }
+  const baixo = o => (1 - o.e) * 1.2;
+  const tapa = (o, x, y) => Math.abs(x) < o.w && y < o.y;
+  const api = { COB, abrigo, espreita, baixo, tapa, MINIMO, alvo, MATA, morte, PUXAO, inclina, acerto, refaz, guia, medicao, estaveis, REAL, vez, fisher, compara, RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
   if (typeof module !== 'undefined') module.exports = api; else g.N = api;
 })(this);
