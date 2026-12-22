@@ -138,6 +138,17 @@
     const pior = w.slice(1).filter(q => fisher(w[0].ok, c, q.ok, c) < lim).map(q => q.v);
     return { l, estado: pior.length === v.length - 1 ? 'melhor' : 'sem', melhor: pior.length === v.length - 1 ? w[0].v : null, pior, prox };
   }
-  const api = { estaveis, REAL, vez, fisher, compara, RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
+  // ---- Guião: o que falta fazer, por ordem ----
+  const guia = e => [['cal', e.cal], ...(e.ra ? [['rec', e.rec]] : []), ['app', e.fase !== 'app' && !e.pc], ['jogo', e.fase === 'fim'], ...(e.ra ? [['cmp', e.cmp]] : [])].map(([id, ok]) => ({ id, ok: !!ok }));
+  // Três leituras da bússola [antes, depois], rodando para a direita; devolve o ganho a 100%
+  function medicao(l, rodou, sens) {
+    if (l.some(x => x.some(v => v === '' || v == null || isNaN(v)))) return { erro: 'vazio' };
+    if (l.some(x => x.some(v => +v < 0 || +v > 360))) return { erro: 'fora' };
+    const d = l.map(([a, b]) => Math.round((((+b - +a) % 360) + 360) % 360 * 10) / 10), o = d.slice().sort((a, b) => a - b);
+    if (o[0] < 5) return { erro: 'pouco', d };
+    if (o[2] - o[0] > Math.max(6, o[1] * 0.12)) return { erro: 'difere', d };
+    return { k: ganho(o[1], rodou, sens), d };
+  }
+  const api = { guia, medicao, estaveis, REAL, vez, fisher, compara, RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
   if (typeof module !== 'undefined') module.exports = api; else g.N = api;
 })(this);
