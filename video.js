@@ -153,8 +153,25 @@
     const eu = L.find(k => k.s === s); if (!eu) return null; const b = L[0], perto = r => L.some(k => Math.abs(k.s / (b.s * r) - 1) < .04), v = r => Math.round(b.s * r / 5) * 5;
     return { eu, b, L, prox: !perto(1.1) ? v(1.1) : !perto(.9) ? v(.9) : b.s, fim: perto(1.1) && perto(.9) };
   }
+  // Só com prova clara: junta os últimos 3 vídeos feitos com a mesma sens
+  const junta = (H, s, k) => [].concat(...H.filter(h => h.s === s && !h.velho).slice(-3).map(h => h[k] || [])), MIN = 10;
+  const baralha = (a, L) => med(a.map(() => a[Math.floor(L() * a.length)]));
+  function decide(H, s, rnd) {
+    const L = rnd || Math.random, P = junta(H, s, 'p'), n = P.length, m = med(P); let c = 0; for (let i = 0; i < 1000; i++) { const b = baralha(P, L); if (m > 1 ? b > 1.05 : b < .95) c++; }
+    const longe = Math.abs(m - 1) >= .1, claro = n >= MIN && longe && c >= 950, v = claro ? Math.max(1, Math.min(400, Math.round(Math.max(s * .8, Math.min(s * 1.25, s / Math.max(.1, m))) / 5) * 5)) : s;
+    return { n, m, longe, muda: v !== s, v, falta: Math.max(0, MIN - n), certeza: c / 1000 };
+  }
+  // Uma linha por sens filmada
+  function resumo(H) { H = H.filter(h => !h.velho && h.p.length); return [...new Set(H.map(h => h.s))].map(s => { const p = [].concat(...H.filter(h => h.s === s).map(h => h.p)), o = [].concat(...H.filter(h => h.s === s).map(h => h.osc || [])); return { s, vid: H.filter(h => h.s === s).length, n: p.length, m: med(p), o: o.length >= 4 ? med(o) : null }; }).sort((a, b) => a.s - b.s); }
+  // A melhor só perde o lugar para outra com o recoil controlado que siga o boneco claramente melhor
+  function melhor(H, atual, rnd) {
+    const L = rnd || Math.random, boa = r => r.n >= MIN && Math.abs(r.m - 1) < .15, C = resumo(H).filter(boa); let b = atual;
+    if (b == null) { if (!C.length) return null; b = C.reduce((x, y) => Math.abs(y.m - 1) < Math.abs(x.m - 1) ? y : x).s; }
+    for (const r of C) { if (r.s === b) continue; const e = resumo(H).find(x => x.s === b), A = junta(H, r.s, 'osc'), B = junta(H, b, 'osc'); if (e && e.n >= MIN && Math.abs(e.m - 1) >= .15 && decide(H, b, L).muda) { b = r.s; continue; } if (A.length < 8 || B.length < 8) continue; let c = 0; for (let i = 0; i < 1000; i++) if (baralha(A, L) < baralha(B, L)) c++; if (c >= 950) b = r.s; }
+    return b;
+  }
   // Mira 4x aberta: os cantos da zona lida caem no aro preto da luneta
   function luneta(A) { let c = 0, n = 0; for (const y0 of [0, RH - 14]) for (const x0 of [0, RW - 14]) { let s = 0; for (let y = y0; y < y0 + 14; y++) for (let x = x0; x < x0 + 14; x++) s += A[y * RW + x]; if (s / 196 < 60) n++; c += s / 784; } return { n, c }; }
-  const api = { LISO, textura, doTrilho, aponta, apontaSens, seguir, trilho, BN, bonecos, luneta, LW, RW, RH, tiros, anda, med, BASE, recoil, puxou, nova };
+  const api = { decide, resumo, melhor, MIN, LISO, textura, doTrilho, aponta, apontaSens, seguir, trilho, BN, bonecos, luneta, LW, RW, RH, tiros, anda, med, BASE, recoil, puxou, nova };
   if (typeof module !== 'undefined') module.exports = api; else g.V = api;
 })(typeof window === 'undefined' ? globalThis : window);
