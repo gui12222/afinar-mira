@@ -65,7 +65,7 @@ ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-betw
   <button class="go" id="recb" hidden>Medir o recuo da arma</button>
   <button class="go" id="ot" hidden></button>
   <div id="ini" hidden><div class="g" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label for="i1"><span id="n1"></span><input id="i1" type="number" inputmode="numeric" min="0" max="400"></label><label for="i2"><span id="n2"></span><input id="i2" type="number" inputmode="numeric" min="0" max="400"></label></div><p class="err" id="ie" style="margin:8px 0 0"></p><button class="go" id="ib" style="margin-top:10px">Usar estes valores</button></div>
-  <button class="go" id="go">Disparar 20 alvos</button><button id="pvd" style="width:100%;margin-top:8px"></button>
+  <button class="go" id="go">Disparar 20 alvos</button><button id="pvd" style="width:100%;margin-top:8px"></button><div id="vd" style="margin-top:8px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button id="vl">Dedo mais lento</button><button id="vr">Dedo mais rápido</button></div><p class="s" id="vt" style="margin:6px 0 0"></p></div>
   <button id="ig1" style="width:100%;margin-top:8px">Igualar a velocidade ao PUBG primeiro</button>
   <button class="go" id="mudei">Já mudei no PUBG</button>
   <div id="fbk">
@@ -127,7 +127,7 @@ ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-betw
 </main>
 <div id="st" hidden><canvas id="cv"></canvas><div id="hud"></div><div id="fb"></div>
 <button id="t2" class="tiro">Fogo</button><button id="t1" class="tiro">Fogo</button><button id="sair">Sair</button><div id="aj" hidden><span id="ajt"></span><div id="aj2" hidden><button id="ab"></button><button id="ac">Centrar</button><button id="ah"></button><button id="av"></button><button id="ao"></button><button id="mb"></button><button id="rb">Repor botões</button></div><div><button id="am">− lento</button><button id="aM">+ rápido</button><button id="aq"></button><button id="ax">Mais</button><button id="ag" class="ok">Guardar</button></div></div><div id="msg"></div></div>
-<script src="nucleo.js?v=21"></script>
+<script src="nucleo.js?v=22"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pc=v=>Math.round(v*100)+'%',agora=()=>performance.now();
@@ -157,6 +157,8 @@ if(cfg.tv!==15){cfg.tv=15;const c=cfg.m?.['4x'];if(c&&c.ads&&c.ads<=140&&(c.arma
   c.l.girora={v:160,de:c.ads,p:10,dir:1,fase:'prop',j:[],h:[],mau:0,av:'',dica:'',txt:(era<120?`Tinhas ${era}% guardado, que é baixo demais para a 4x. `:'')+'Nos vídeos do PUBG, a 140% a mira ainda subiu. Experimenta aqui 160%: a app corrige a partir daí.'}}}
 // v17: volta a fazer as contas do último teste, agora com as rajadas curtas e com um próximo valor
 if(cfg.tw!==17){cfg.tw=17;for(const i in cfg.m){const l=cfg.m[i].l||{};for(const q in l)if(l[q].fase==='prop'&&l[q].v===l[q].de)Object.assign(l[q],{fase:'app',av:'Falta igualar'})}}
+// v22: o dedo rodava a câmara cerca de 5 vezes menos do que no PUBG; os testes com o dedo deixam de contar e o valor volta ao do jogo
+if(cfg.tz!==22){cfg.tz=22;cfg.kt=N.DEDO;for(const i in cfg.m){const c=cfg.m[i];delete c.kd;for(const q in c.l||{})if(q.startsWith('dedo')){const h=c.l[q].h||[],a=h.find(x=>x.o==='app'),f=/ra$/.test(q)?'adsd':'cam';if(a&&!h.some(x=>x.o==='jogo'))c[f]=a.v;delete c.l[q]}}}
 // v19: recuo tiro a tiro medido no vídeo; os testes antigos tinham recuo a mais e já não contam
 if(cfg.ty!==19){cfg.ty=19;cfg.kc=0;const c=cfg.m?.['4x'];for(const i in cfg.m)if(cfg.m[i].l)delete cfg.m[i].l.girora;if(c&&c.ads&&c.ads!==160&&(c.arma||'M416')==='M416'){c.l??={};
   c.l.girora={v:160,de:c.ads,p:10,dir:0,fase:'prop',j:[],h:[],mau:0,av:'',dica:'',txt:'Os testes anteriores não contam: o recuo da app era mais forte e irregular do que o do PUBG. Já está corrigido.'}}}
@@ -165,7 +167,7 @@ const M=()=>N.MIRAS[cfg.mira],C=()=>(cfg.m[cfg.mira]??={}),num=v=>{v=+v;return v
 // Cada controlo tem duas sensibilidades: antes de disparar (f[0]) e durante o disparo (f[1])
 const CT={giro:{f:['giro','ads'],n:['Gyroscope','ADS Gyroscope'],k:'k'},dedo:{f:['cam','adsd'],n:['Camera (dedo)','ADS (dedo)'],k:'kd'}};
 const ctl=()=>C().ctl||(cfg.mira==='hip'?'dedo':'giro'),T=()=>CT[ctl()],qual=()=>cfg.tipo==='ra'?1:0;
-const base=()=>C()[T().f[qual()]], KK=q=>C()[CT[q].k]||(q==='giro'?cfg.kb||N.K0:M().fov),K=()=>KK(ctl());
+const base=()=>C()[T().f[qual()]], KK=q=>C()[CT[q].k]||(q==='giro'?cfg.kb||N.K0:cfg.kt||N.DEDO),K=()=>KK(ctl());
 const amb=()=>C().amb??(cfg.mira==='hip');
 
 /* ---------- guardar ---------- */
@@ -191,14 +193,14 @@ function tira(c,id){const l=lista(c),i=l.findIndex(r=>r.id===id);if(i<0)return;l
 /* ---------- desenho ---------- */
 const hsh=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 function cena(c,W,H,s){
-  const m=N.MIRAS[s.mira],px=(s.T||W)/m.fov,cx=(s.T||W)/2-(s.o||0),cy=H/2-(s.sk||0)*px,X=a=>cx+(a-s.yaw)*px,Y=a=>H/2-(a-s.pitch)*px,hz=Y(0),cel=m.fov/7;
+  const m=N.MIRAS[s.mira],px=(s.T||W)/m.fov,cx=(s.T||W)/2-(s.o||0),cy=H/2-(s.sk||0)*px,yw=s.yaw+(s.w0||0),F=a=>cx+(a-yw)*px,X=a=>cx+(a-s.yaw)*px,Y=a=>H/2-(a-s.pitch)*px,hz=Y(0),cel=m.fov/7;
   let g=c.createLinearGradient(0,hz-H,0,hz);g.addColorStop(0,'#5d7f9c');g.addColorStop(1,'#d9d2b8');c.fillStyle=g;c.fillRect(0,0,W,H);
-  c.fillStyle='#7d8b86';c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=12){const a=(s.yaw+(x-cx)/px)/m.fov;c.lineTo(x,hz-H*(.07+.035*Math.sin(a*5)+.02*Math.sin(a*13+1)))}c.lineTo(W,H);c.fill();
+  c.fillStyle='#7d8b86';c.beginPath();c.moveTo(0,H);for(let x=0;x<W+12;x+=12){const a=(yw+(x-cx)/px)/m.fov;c.lineTo(x,hz-H*(.07+.035*Math.sin(a*5)+.02*Math.sin(a*13+1)))}c.lineTo(W,H);c.fill();
   g=c.createLinearGradient(0,hz,0,hz+H);g.addColorStop(0,'#b99a4b');g.addColorStop(1,'#7c5f2a');c.fillStyle=g;c.fillRect(0,hz,W,H*3);
-  const i0=Math.floor((s.yaw-m.fov/2)/cel)-1;
+  const i0=Math.floor((yw-m.fov/2)/cel)-1;
   for(let i=i0;i<i0+11;i++){
-    const tx=X((i+hsh(i))*cel),th=H*(.05+.07*hsh(i+9));c.fillStyle='#55401f';c.fillRect(tx-1.5,hz-th*.4,3,th*.4);c.fillStyle=hsh(i+4)>.5?'#5f6b2c':'#8b5a24';c.beginPath();c.ellipse(tx,hz-th*.7,th*.34,th*.42,0,0,7);c.fill();
-    for(let j=0;j<4;j++){const q=i*7+j,r=H*(.012+.03*hsh(q)*(j+1)/2),x=X((i+hsh(q+2))*cel),y=hz+H*(.03+.13*j+.1*hsh(q+5));c.fillStyle='#8f7b5d';c.beginPath();c.ellipse(x,y,r*1.9,r,0,0,7);c.fill();c.fillStyle='#c3b08a';c.beginPath();c.ellipse(x-r*.3,y-r*.3,r*1.2,r*.45,0,0,7);c.fill()}}
+    const tx=F((i+hsh(i))*cel),th=H*(.05+.07*hsh(i+9));c.fillStyle='#55401f';c.fillRect(tx-1.5,hz-th*.4,3,th*.4);c.fillStyle=hsh(i+4)>.5?'#5f6b2c':'#8b5a24';c.beginPath();c.ellipse(tx,hz-th*.7,th*.34,th*.42,0,0,7);c.fill();
+    for(let j=0;j<4;j++){const q=i*7+j,r=H*(.012+.03*hsh(q)*(j+1)/2),x=F((i+hsh(q+2))*cel),y=hz+H*(.03+.13*j+.1*hsh(q+5));c.fillStyle='#8f7b5d';c.beginPath();c.ellipse(x,y,r*1.9,r,0,0,7);c.fill();c.fillStyle='#c3b08a';c.beginPath();c.ellipse(x-r*.3,y-r*.3,r*1.2,r*.45,0,0,7);c.fill()}}
   const t=s.alvo;if(t){
     const p=px/N.R/t.d,q=t.cob,x=X(t.yaw),y0=Y(t.pitch),y=y0+(q?N.baixo(q)*p:0),z=(a,b)=>[x+a*p,y-b*p];
     c.fillStyle='#9c8255';c.beginPath();c.ellipse(x,y0+.98*p,1.5*p,.16*p,0,0,7);c.fill();if(q){c.save();c.beginPath();c.rect(0,0,W,y0+.98*p);c.clip()}
@@ -272,7 +274,7 @@ const conta=j=>{const c={a:0,n:0,pa:0,c:0};for(const x of j)c[x]++;return c};
 const ROT={se:{a:'Ficou para trás',n:'Ficou perto',pa:'Passou ou tremeu',c:'Não deu para ver'},ap:{a:'Ficou aquém',n:'No alvo',pa:'Passou o alvo',c:'Disparei cedo demais'},ra:{a:'Subiu ou ficou para trás',n:'Ficou firme',pa:'Desceu ou passou',c:'Não deu para ver'}};
 const PROV=' Valor provisório, porque a velocidade da app ainda é aproximada.';
 // Todos os testes iguais (mira, tipo, controlo, arma e valor) contam juntos
-const iguais=r=>runs.filter(x=>x.mira===r.mira&&!!x.cal===!!r.cal&&(!r.cal||x.k===r.k)&&(x.pr||0)===(r.pr||0)&&x.tipo===r.tipo&&x.ctl===r.ctl&&x.arma===r.arma&&x.base===r.base&&(x.tipo!=='ra'||x.rv===r.rv)&&x.vals.length===1&&!(x.tipo==='se'&&x.alvos.some(a=>a.l==null)));
+const iguais=r=>runs.filter(x=>x.mira===r.mira&&!!x.cal===!!r.cal&&(!r.cal&&r.ctl!=='dedo'||x.k===r.k)&&(x.pr||0)===(r.pr||0)&&x.tipo===r.tipo&&x.ctl===r.ctl&&x.arma===r.arma&&x.base===r.base&&(x.tipo!=='ra'||x.rv===r.rv)&&x.vals.length===1&&!(x.tipo==='se'&&x.alvos.some(a=>a.l==null)));
 const junto=g=>g.length>1?`Juntei ${g.length} testes com ${g[0].base}%. `:'';
 // Para onde falham as balas: lado = +1 direita, -1 esquerda, 0 sem lado dominante
 function falhas(a){const b=a.flatMap(x=>(x.b||[]).map(q=>[...q,x.co])),f=b.filter(x=>!x[3]),l=f.filter(x=>x[4]?Math.abs(x[1])>14&&Math.abs(x[1])>=Math.abs(x[2]-74):x[2]<=88&&x[2]>=-90),di=l.filter(x=>x[1]>0).length,es=l.length-di;
@@ -355,11 +357,12 @@ $('anula').onclick=()=>{L().j.pop();salvaCfg();ciclico()};
 $('outra').onclick=()=>{const l=L();if(l.fase==='prop'&&l.v!==l.de){C()[T().f[qual()]]=l.v}l.de=l.v;l.fase='app';l.j=[];salvaCfg();tudo()};
 /* ---------- guião: diz que teste falta e o que escrever ---------- */
 let medQ='';
-function guiao(l,f){$('pvd').hidden=!base();$('pvd').textContent=cfg.pv===0?'Ponto verde: desligado':'Ponto verde: ligado';const b=!!base(),nv=l.v!==l.de,at=f==='app'?0:f==='prop'&&nv?1:2,un=cfg.tipo==='se'?'Seguir o boneco 30 s':cfg.tipo==='ra'?'Fazer 20 rajadas':'Disparar 20 alvos';
+function guiao(l,f){$('vd').hidden=!base()||!(ctl()==='dedo'||amb());$('vt').textContent=`Um arrasto de 1/4 do ecrã roda ${Math.round(KK('dedo')/4*par('dedo')[0]/100)}° na app. Se no PUBG roda mais, toca em «mais rápido».`;$('pvd').hidden=!base();$('pvd').textContent=cfg.pv===0?'Ponto verde: desligado':'Ponto verde: ligado';const b=!!base(),nv=l.v!==l.de,at=f==='app'?0:f==='prop'&&nv?1:2,un=cfg.tipo==='se'?'Seguir o boneco 30 s':cfg.tipo==='ra'?'Fazer 20 rajadas':'Disparar 20 alvos';
   const tx=[`${un} com ${l.de}%`,nv?`Repetir aqui com ${l.v}%`:'Repetir aqui com o valor novo, se mudar',f==='prop'&&!nv?`${l.mau?`Repetir com ${l.v}% e seguir o treino`:`Testar ${l.v}% no PUBG`}`:'Quando estiver boa, testar no PUBG'];
   $('gui').innerHTML=!b?'':tx.map((x,i)=>`<li class="${i<at?'ja':i===at?'ag':''}"><i>${i<at?'✓':i+1}</i>${esc(x)}</li>`).join('');$('gui').previousElementSibling.hidden=!b;$('med').hidden=$('recb').hidden=true;
   const o=$('outra'),dir=f==='prop'&&b;$('ot').hidden=!dir;$('ot').textContent=nv?`Testar aqui com ${l.v}%`:'Fazer outro teste para confirmar';o.hidden=f==='app'||dir;const boa=f==='prop'&&!nv&&!l.mau;$('ot').className=boa?'':'go';$('ot').style.width='100%';$('mudei').className=boa?'go':'';$('mudei').style.width='100%';$('mudei').style.marginTop='8px';$('mudei').textContent=boa?'Testei no PUBG: dizer como correu':'Já testei no PUBG: dizer como correu'}
 $('ot').onclick=()=>$('outra').click();
+const vdedo=f=>{const v=Math.max(40,Math.min(1500,Math.round(KK('dedo')*f)));for(const i in cfg.m)delete cfg.m[i].kd;cfg.kt=v;salvaCfg();tudo()};$('vl').onclick=()=>vdedo(1/1.2);$('vr').onclick=()=>vdedo(1.2);
 $('pvd').onclick=()=>{cfg.pv=cfg.pv===0?1:0;salvaCfg();tudo()};
 $('recb').onclick=()=>{$('recd').open=true;$('recs').scrollIntoView({block:'start'})};
 $('mg').onclick=()=>{const q=falta(),v=C()[CT[q].f[0]],r=N.medicao([1,2,3].map(i=>[$('ma'+i).value,$('mz'+i).value]),q==='giro'?90:.25,v);
@@ -380,7 +383,7 @@ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const c=CR();if(
 $('cra').onclick=()=>{CR()?.j.pop();salvaCfg();real()};
 let certo=-1e9;$('crz').onclick=()=>{if(CR()?.j.length&&agora()-certo>4000){certo=agora();$('cre').textContent='Isto apaga as rajadas desta comparação. Toca outra vez para confirmar.';return}certo=-1e9;delete C().real[chR()];salvaCfg();real()};
 $('ib').onclick=()=>{const q=T(),a=$('i1').value,b=$('i2').value,ok=v=>v!==''&&+v>=0&&+v<=400;if(!ok(a)||!ok(b)){$('ie').textContent='Escreve os dois valores, entre 0 e 400.';return}C()[q.f[0]]=Math.round(+a);C()[q.f[1]]=Math.round(+b);$('i1').value=$('i2').value=$('ie').textContent='';salvaCfg();tudo()};
-$('tr').hidden=!!cod?.h;$('te').textContent='Versão 21';$('tb').onclick=()=>{const c=limpa(abreCod($('tc').value));if(!c||!Object.values(c.m).some(q=>Object.keys(q).length)){$('te').textContent='Esse código não tem valores que eu consiga ler. Copia todos os números.';return}localStorage['am.cod']=JSON.stringify(c);delete cfg.hud;gua('am.cfg',cfg);location.reload()};$('tp').onclick=async()=>{try{$('tc').value=await navigator.clipboard.readText();$('tb').click()}catch{$('te').textContent='O iPhone não deixou colar. Mantém o dedo no campo e escolhe «Colar».'}};
+$('tr').hidden=!!cod?.h;$('te').textContent='Versão 22';$('tb').onclick=()=>{const c=limpa(abreCod($('tc').value));if(!c||!Object.values(c.m).some(q=>Object.keys(q).length)){$('te').textContent='Esse código não tem valores que eu consiga ler. Copia todos os números.';return}localStorage['am.cod']=JSON.stringify(c);delete cfg.hud;gua('am.cfg',cfg);location.reload()};$('tp').onclick=async()=>{try{$('tc').value=await navigator.clipboard.readText();$('tb').click()}catch{$('te').textContent='O iPhone não deixou colar. Mantém o dedo no campo e escolhe «Colar».'}};
 $('zero').onclick=()=>{delete C().l[chL()];salvaCfg();tudo()};
 $('amb').onclick=()=>{C().amb=!amb();salvaCfg();tudo()};
 $('cop').onclick=async()=>{try{await navigator.clipboard.writeText(location.href.split('#')[0]);$('cop').textContent='Copiado'}catch{$('cop').textContent=location.host+location.pathname}};
@@ -415,6 +418,7 @@ const ang=()=>screen.orientation?.angle??window.orientation??0,ori=()=>(innerHei
 // Na vertical o palco é virado para o topo ficar à esquerda, tal como na horizontal a 90 graus
 const eixo=()=>N.eixos(innerWidth>innerHeight&&(ang()===270||ang()===-90),cfg.iy,cfg.ip);
 function mov(e){const r=e.rotationRate;if(!r||r.alpha==null)return;const t=agora(),dt=Math.min(.05,(t-(tm||t))/1000);tm=t;w=[r.alpha,r.beta||0,r.gamma||0];
+  if(J&&J.usaG&&solta()){const s=sens('giro')/100*J.kg,q=eixo();J.yaw+=(N.dot(w,q.y)+(cfg.vol?N.dot(w,q.r):0))*dt*s}
   if(J&&J.usaG&&(J.fase==='alvo'||J.fase==='segue'||J.livre)){const eix=eixo();const s=sens('giro')/100*J.kg,x=(N.dot(w,eix.y)+(cfg.vol?N.dot(w,eix.r):0))*dt*s,y=N.dot(w,eix.p)*dt*s;J.yaw+=x;J.pitch+=y;if(J.fogo&&J.ctl==='giro'){J.gx+=x;J.gy+=y}if(J.fase!=='livre')J.mg+=Math.hypot(x,y);limite()}}
 const dorme=ms=>new Promise(r=>setTimeout(r,ms));
 async function sensor(){
@@ -476,7 +480,7 @@ async function comeca(rap){
   const gi=ctl()==='giro',z=await prepara(gi,gi||amb());if(!z)return;const ok=z.ok;
   modo=gi?(ok?'giro':'treino'):matchMedia('(pointer:coarse)').matches?'toque':'treino';
   const c=C(),v=rap?[b]:N.valores(b,+$('pas').value||N.passo(b)),ordem=[];if(rap)ordem.push(b);else for(let r=0;r<4;r++)ordem.push(...N.baralha(v));
-  J={rap,por:rap?20:5,mira:cfg.mira,m:M(),arma:c.arma,A:{...N.ARMAS[c.arma],...(N.RECUO[cfg.mira+c.arma]?{sobe:N.RECUO[cfg.mira+c.arma]}:{}),...(c.rec?.[c.arma]?{sobe:c.rec[c.arma]}:{})},tipo:cfg.tipo,base:b,vals:v,ordem,ctl:ctl(),k:K(),kg:KK('giro'),kd:KK('dedo'),cal:!!(c[T().k]||ctl()==='giro'&&cfg.ka),rec:!!(c.rec?.[c.arma]||N.RECUO[cfg.mira+c.arma]),usaG:!!ok,usaD:!gi||amb()||modo==='treino',S:{giro:par('giro'),dedo:par('dedo')},W:1,b:-1,n:0,alvos:[],yaw:0,pitch:0,fogo:false,ult:-1e4,marcas:[],mg:0,md:0,tg:0,td:0};
+  J={rap,por:rap?20:5,mira:cfg.mira,m:M(),arma:c.arma,A:{...N.ARMAS[c.arma],...(N.RECUO[cfg.mira+c.arma]?{sobe:N.RECUO[cfg.mira+c.arma]}:{}),...(c.rec?.[c.arma]?{sobe:c.rec[c.arma]}:{})},tipo:cfg.tipo,base:b,vals:v,ordem,ctl:ctl(),k:K(),kg:KK('giro'),kd:KK('dedo'),cal:!!(c[T().k]||ctl()==='dedo'||cfg.ka),rec:!!(c.rec?.[c.arma]||N.RECUO[cfg.mira+c.arma]),usaG:!!ok,usaD:!gi||amb()||modo==='treino',S:{giro:par('giro'),dedo:par('dedo')},W:1,b:-1,n:0,alvos:[],yaw:0,pitch:0,fogo:false,ult:-1e4,marcas:[],mg:0,md:0,tg:0,td:0};
   // Antes de começar, os botões de fogo podem ser arrastados para o sítio certo
   J.pre=true;{const[W,H]=palco();const c=prep($('cv'),W,H);c.fillStyle='#0c0b09';c.fillRect(0,0,W,H);posHud(W,H,c)}
   await botao((cod?.h||cfg.hud?'':'Se um «Fogo» estiver desviado, arrasta-o agora.<br><br>')+`<b>${esc(J.m.nome)}, ${esc(J.arma)}</b>${J.tipo==='se'?'Mantém a mira no boneco durante 30 segundos. Ele troca de lado sem avisar. Só começa a contar depois de pores a mira em cima dele. Se o perderes, a seta amarela mostra para onde ficou.':rap&&J.tipo==='ra'?`20 rajadas, depois de 3 de aquecimento. Dispara 5 a 10 tiros e larga quando quiseres. ${J.m.salto?'O inimigo só mostra a cabeça, mexe-se e esconde-se atrás da pedra. '+(cfg.pv===0?'Começa com o círculo na pedra, à altura dos joelhos dele':'Põe o círculo no ponto verde e dispara')+': a mira salta para cima ao primeiro tiro. ':''}Meta: ${N.perto(J.mira)?'5 acertos nos primeiros 6 tiros.':'3 na cabeça nos primeiros 7.'}`:rap?'20 alvos, depois de 3 de aquecimento. Os botões de fogo estão onde os tens no jogo; os outros círculos são só referência.':`${ordem.length*5} alvos em ${ordem.length} séries. O valor muda em cada série e fica escondido. As 3 primeiras tentativas são aquecimento.`}`,'Começar');
@@ -484,7 +488,7 @@ async function comeca(rap){
 $('go').onclick=()=>comeca(true);$('gc').onclick=()=>comeca(false);
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function serie(){J.b++;J.n=0;if(J.b>=J.ordem.length)return acaba();const v=J.ordem[J.b];J.S[J.ctl][J.tipo==='ap'?0:1]=v;
-  J.yaw=J.pitch=0;J.fase='aviso';J.ate=agora()+1500;J.alvo=null;J.marcas=[];$('fb').textContent='';diz(J.rap?'<b>Agora conta</b>20 alvos':`<b>Série ${J.b+1} de ${J.ordem.length}</b>Novo valor, volta ao centro`)}
+  roda();J.pitch=0;J.fase='aviso';J.ate=agora()+1500;J.alvo=null;J.marcas=[];$('fb').textContent='';diz(J.rap?'<b>Agora conta</b>20 alvos':`<b>Série ${J.b+1} de ${J.ordem.length}</b>Novo valor, volta ao centro`)}
 /* seguir: guarda onde esteve a mira em relação ao boneco e avalia de 1,5 em 1,5 s */
 function segue(){const m=J.m,d=(m.dist[0]*2+m.dist[1])/3;J.b=0;J.mg=J.md=0;J.yaw=J.pitch=0;J.alvo={d,yaw:0,pitch:0,v:1,fase:0};
   J.an={x:0,v:0,s:Math.random()<.5?-1:1,m:.8,falta:1.2,desde:0};J.V=N.SEG.V[J.mira];J.lim=Math.tan(m.off[1]*N.R)*d*.85;J.tol=Math.max(30,N.cm(.15,d));J.ts=-N.SEG.aq;J.am=[];J.em=0;J.nt=0;J.ay=0;J.esp=true;J.ok=0;J.pf=0;J.pausa=0;J.pv=0;J.alvo.v=0;J.fase='segue'}
@@ -504,9 +508,10 @@ function segueJa(dt){volta(dt);if(J.pausa>0){J.pausa-=dt;return}
   const a=J.alvo,o=N.anda(J.an,dt,J.V,J.lim);a.yaw=Math.atan(o.x/a.d)/N.R;a.v=o.v;a.fase+=Math.abs(o.v)*dt*5;J.ts+=dt;if(J.ts<0)return;
   const l=N.cm(J.yaw-a.yaw,a.d),y=N.cm(J.pitch-a.pitch,a.d);J.am.push({l,v:o.v,desde:o.desde});J.nt++;J.ay+=y;if(Math.abs(l)<J.tol&&Math.abs(y)<95)J.em++;
   if(J.ts>=(J.alvos.length+1)*N.SEG.jan){const q=J.am;J.alvos.push({v:J.base,s:+(q.filter(z=>Math.abs(z.l)<J.tol).length/q.length).toFixed(2),r:J.pv?'n':N.janela(q,J.tol),l:Math.round(N.media(q.map(z=>z.l*Math.sign(z.v)))),dy:null});J.am=[];J.pv=0;if(J.alvos.length>=N.SEG.n){J.tg=J.mg;J.td=J.md;acaba()}}}
-function aparece(){J.yaw=J.pitch=0;J.alvo=null;J.marcas=[];$('fb').textContent='';J.fase='vazio';J.ate=agora()+rnd(450,1000)}
+const roda=()=>{J.w0=(J.w0||0)+J.yaw;J.yaw=0},solta=()=>J.fase==='vazio'||J.fase==='res'||J.fase==='aviso';
+function aparece(){roda();J.pitch=0;J.alvo=null;J.marcas=[];$('fb').textContent='';J.fase='vazio';J.ate=agora()+rnd(450,1000)}
 function nasce(){const m=J.m,d=J.A.bagos?rnd(5,12):rnd(...m.dist),s=Math.random()<.5?-1:1,o=J.tipo==='ap'?rnd(...m.off):m.off[0]*rnd(.3,.8),a=rnd(-.35,.35);
-  J.yaw=0;J.pitch=0;J.alvo={d,yaw:s*o*Math.cos(a),pitch:o*Math.sin(a)*.8,v:m.vel*rnd(.4,1)*(Math.random()<.5?-1:1)*(J.tipo==='ra'&&!N.perto(J.mira)?0:1),muda:agora()+rnd(500,1100),fase:0};
+  roda();J.pitch=0;J.alvo={d,yaw:s*o*Math.cos(a),pitch:o*Math.sin(a)*.8,v:m.vel*rnd(.4,1)*(Math.random()<.5?-1:1)*(J.tipo==='ra'&&!N.perto(J.mira)?0:1),muda:agora()+rnd(500,1100),fase:0};
   if(!N.perto(J.mira)){J.alvo.yaw0=J.alvo.yaw;J.alvo.cob=N.abrigo(J.tipo);if(J.tipo==='ap')J.alvo.hp=Math.atan(.74/d)/N.R}
   const hp=J.alvo.pitch+(J.alvo.hp||0),al=Math.hypot(J.alvo.yaw,hp);J.ux=J.alvo.yaw/al;J.uy=hp/al;J.es=[];J.ys=[];J.bl=[];J.gs=[];J.gx=J.gy=0;J.mg=J.md=0;J.passou=false;J.disp=0;J.imp=0;J.cab=0;J.pts=0;J.bg=0;J.ls=[];J.t0=agora();J.prim=null;J.ult=-1e4;J.fogo=false;J.fase='alvo';J.ate=J.t0+(m.tempo+(J.tipo==='ra'?2.2:0))*1000}
 // Erro ao longo da linha até ao alvo, em cm: negativo = aquém, positivo = passou
@@ -575,8 +580,8 @@ $('st').addEventListener('contextmenu',e=>e.preventDefault());
 for(const i of['cv','t1','t2']){const q=$(i);
   q.addEventListener('pointerdown',e=>{dedos.set(e.pointerId,[e.clientX,e.clientY]);try{q.setPointerCapture(e.pointerId)}catch{}});
   for(const x of['pointerup','pointercancel'])q.addEventListener(x,e=>dedos.delete(e.pointerId));
-  q.addEventListener('pointermove',e=>{const o=dedos.get(e.pointerId);if(!o)return;const mx=e.clientX-o[0],my=e.clientY-o[1];dedos.set(e.pointerId,[e.clientX,e.clientY]);if(!J)return;if((J.livre&&J.mb||J.pre)&&i!=='cv'){const p=innerHeight>innerWidth,a=(cfg.hud??={})[ori()]??={},g=posHud.g,b=q.style,x0=parseFloat(b.left)+parseFloat(b.width)/2,y0=parseFloat(b.top)+parseFloat(b.height)/2;a[i]=[(x0+(p?my:mx))/g.W,(y0+(p?-mx:my))/g.H];salvaCfg();posHud(g.W,g.H,$('cv').getContext('2d'));return}if(!J.usaD||!(J.fase==='alvo'||J.fase==='segue'||J.livre))return;
-    const p=innerHeight>innerWidth,x=p?my:mx,y=p?-mx:my,f=(modo==='treino'&&J.ctl==='giro'?J.m.fov:J.kd*sens('dedo')/100)/J.W;J.yaw+=x*f;J.pitch-=y*f;if(J.fogo&&J.ctl==='dedo'){J.gx+=x*f;J.gy-=y*f}if(J.fase!=='livre')J.md+=Math.hypot(x,y)*f;limite()})}
+  q.addEventListener('pointermove',e=>{const o=dedos.get(e.pointerId);if(!o)return;const mx=e.clientX-o[0],my=e.clientY-o[1];dedos.set(e.pointerId,[e.clientX,e.clientY]);if(!J)return;if((J.livre&&J.mb||J.pre)&&i!=='cv'){const p=innerHeight>innerWidth,a=(cfg.hud??={})[ori()]??={},g=posHud.g,b=q.style,x0=parseFloat(b.left)+parseFloat(b.width)/2,y0=parseFloat(b.top)+parseFloat(b.height)/2;a[i]=[(x0+(p?my:mx))/g.W,(y0+(p?-mx:my))/g.H];salvaCfg();posHud(g.W,g.H,$('cv').getContext('2d'));return}const so=solta();if(!J.usaD||!J.T||!(so||J.fase==='alvo'||J.fase==='segue'||J.livre))return;
+    const p=innerHeight>innerWidth,x=p?my:mx,y=p?-mx:my,f=(modo==='treino'&&J.ctl==='giro'?J.m.fov:J.kd*sens('dedo')/100)/J.W;J.yaw+=x*f;if(so)return;J.pitch-=y*f;if(J.fogo&&J.ctl==='dedo'){J.gx+=x*f;J.gy-=y*f}if(J.fase!=='livre')J.md+=Math.hypot(x,y)*f;limite()})}
 addEventListener('keydown',e=>{if(e.code==='Space'&&J&&!e.repeat)carrega(e)});addEventListener('keyup',e=>{if(e.code==='Space')larga()});
 $('sair').onclick=()=>{if(J&&J.alvos.length&&$('sair').textContent==='Sair'){$('sair').textContent='Perder teste?';setTimeout(()=>$('sair').textContent='Sair',2500)}else fecha()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&J)fecha()});

@@ -24,6 +24,8 @@
   // Graus por segundo que o gesto puxou por cada 100% nos primeiros 0,4 s (24 rajadas no PUBG; varia entre 0,7 e 1,4)
   const PUXA = { '4xM416': 1.08 };
   const PUXAO = { '4xM416': 0.15 };
+  // Graus que a câmara roda se o dedo atravessar o ecrã todo, a 100%. Estimado num vídeo a 125%: vaivéns de 200 a 330 graus; o dedo não se vê, por isso é aproximado
+  const DEDO = 400;
   const TIROS = 10, K0 = 0.5, MIN = 20;
   const passo = b => Math.max(5, Math.round(b * 0.07 / 5) * 5);
   // Junto aos limites (1 e 400) os três valores ficam todos do mesmo lado, sem repetidos
@@ -250,6 +252,6 @@
     if (s.v !== b && s.certeza >= 0.7 && !t.some(x => x.v !== b && Math.abs(x.v - s.v) < 8)) return { v: s.v, por: 'simula' };
     return proximo(b, t, null, Math.sign(s.v - b), p, min);
   }
-  const api = { escolhe, RAMPA, PUXA, velocidade, simula, estima, proximo, COB, abrigo, espreita, baixo, tapa, MINIMO, alvo, MATA, morte, PUXAO, inclina, acerto, refaz, guia, medicao, estaveis, REAL, vez, fisher, compara, RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
+  const api = { escolhe, RAMPA, PUXA, velocidade, simula, estima, proximo, COB, abrigo, espreita, baixo, tapa, MINIMO, alvo, MATA, morte, PUXAO, inclina, acerto, refaz, guia, medicao, estaveis, REAL, vez, fisher, compara, RECUO, mirou, mediana, PERTO, perto, rajadaPerto, recuo, META, rajada, SEG, anda, janela, decide, MIRAS, ARMAS, TIROS, K0, DEDO, MIN, R, passo, valores, baralha, ganho, cm, acerta, eixos, dot, media, chave, resumo };
   if (typeof module !== 'undefined') module.exports = api; else g.N = api;
 })(this);
