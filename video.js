@@ -75,11 +75,86 @@
     const g = p.map(v => v / s).concat(...(antes || []).slice(-2).map(h => h.p.map(v => v / h.s))), m = med(g), agora = med(p); if (p.length < 5) return { erro: 'poucas', n: p.length };
     const L = rnd || Math.random, B = []; for (let i = 0; i < 400; i++) B.push(med(g.map(() => g[Math.floor(L() * g.length)]))); B.sort((a, b) => a - b);
     const alvo = x => x > 0 ? 1 / x : 999, lim = v => Math.max(1, Math.min(400, Math.round(Math.max(s * .7, Math.min(s * 1.3, v)) / 5) * 5));
-    const boa = Math.abs(m * s - 1) < .08, v = boa ? s : lim(alvo(m)), c = B.filter(x => v > s ? x * s < 1 : x * s > 1).length / B.length;
+    const boa = Math.abs(m * s - 1) < .08 && Math.abs(agora - 1) < .15, v = boa ? s : lim(alvo(m)), c = B.filter(x => v > s ? x * s < 1 : x * s > 1).length / B.length;
     return { v, boa, puxou: agora, ideal: Math.round(alvo(m)), de: Math.round(alvo(B[380])), a: Math.round(alvo(B[20])), certeza: boa ? 1 : c, larga: alvo(B[20]) - alvo(B[380]) > .35 * alvo(m), n: p.length };
+  }
+  // Bonecos dentro da luneta 4x, contra fundo liso. Imagem RGBA de BN x BN px, no centro de uma imagem com 1184 de largura
+  const BN = 352;
+  function bonecos(p) {
+    const n = BN, c = n / 2, g = new Float32Array(n * n), m = new Uint8Array(n * n), I = new Float64Array((n + 1) * (n + 1)), J = new Float64Array((n + 1) * (n + 1));
+    // Círculo vermelho da mira: sobe no ecrã enquanto a arma dispara
+    const red = (x, y) => { const i = 4 * (y * n + x); return p[i] > 120 && p[i] - p[i + 1] > 70 && p[i] - p[i + 2] > 55; };
+    let best = 0, ry = 0, rx = c; for (let y = c - 60; y < c + 25; y++) for (let x = c - 8; x <= c + 8; x++) { let k = 0; for (let a = 0; a < 16; a++) { const u = Math.round(x + 9 * Math.cos(a * Math.PI / 8)), v = Math.round(y + 9 * Math.sin(a * Math.PI / 8)); if (red(u, v)) k++; } if (k > best) { best = k; ry = y; rx = x; } }
+    if (best < 9) return null;
+    // O céu é azul e o boneco é cinzento ou rosado: g mede claridade, z mede o azul a mais
+    const z = new Float32Array(n * n), K = new Float64Array((n + 1) * (n + 1));
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const i = y * n + x, dx = x - rx, dy = y - ry, R = p[4 * i], G = p[4 * i + 1], A = p[4 * i + 2]; g[i] = .299 * R + .587 * G + .114 * A; z[i] = A - R;
+      let ok = Math.hypot(x - c, y - c) < 142; const ax = Math.abs(dx); if (ax > 46 && ax < 130 && Math.abs(dy) < 8) ok = false; if (Math.abs(Math.hypot(dx, dy) - 9) < 3 || (ax < 3 && dy > 0 && dy < 64) || (dx > 0 && dx < 18 && dy > 46 && dy < 64)) ok = false;
+      if (R - G > 45 && R > 110) ok = false; if (dx > 0 && dx < 19 && dy > 3 && dy < 64 && R - G > 12) ok = false; if (ax > 42 && ax <= 46 && Math.abs(dy) < 8) ok = false; if (x > c - 3 && y > c + 62) ok = false; if (x > c + 108 && y > c + 18 && y < c + 62) ok = false; m[i] = ok ? 1 : 0;
+    }
+    for (let y = 0; y < n; y++) { let a = 0, b = 0, e = 0; for (let x = 0; x < n; x++) { const i = y * n + x, o = (y + 1) * (n + 1) + x + 1; if (m[i]) { a += g[i]; b++; e += z[i]; } I[o] = I[o - n - 1] + a; J[o] = J[o - n - 1] + b; K[o] = K[o - n - 1] + e; } }
+    const cx = (A, x0, y0, x1, y1) => A[y1 * (n + 1) + x1] - A[y0 * (n + 1) + x1] - A[y1 * (n + 1) + x0] + A[y0 * (n + 1) + x0], d = new Uint8Array(n * n);
+    let liso = 0, tot = 0;
+    for (let y = 30; y < n - 30; y++) for (let x = 30; x < n - 30; x++) { const i = y * n + x; if (!m[i]) continue; const x0 = x - 28, x1 = x + 29, y0 = Math.max(0, y - 28), y1 = Math.min(n, y + 29), k = cx(J, x0, y0, x1, y1); const e = cx(I, x0, y0, x1, y1) / k - g[i], h = cx(K, x0, y0, x1, y1) / k - z[i]; tot++; if (Math.abs(e) < 12) liso++; if (h > 24 && e > -25 && (h > 34 || e > 10)) d[i] = 1; }
+    const L = new Uint8Array(n * n), B = [], q = [];
+    for (let i = 0; i < n * n; i++) if (d[i] && !L[i]) { let x0 = n, x1 = 0, y0 = n, y1 = 0, a = 0; q.push(i); L[i] = 1; while (q.length) { const j = q.pop(), x = j % n, y = (j / n) | 0; a++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; for (let v = -5; v <= 5; v++) for (let u = -2; u <= 2; u++) { const o = (y + v) * n + x + u; if (d[o] && !L[o]) { L[o] = 1; q.push(o); } } } if (a >= 25) B.push({ x: (x0 + x1) / 2 - rx, y0: y0 - ry, y1: y1 - ry, w: x1 - x0 + 1, h: y1 - y0 + 1, a }); }
+    return { rx: rx - c, ry: ry - c, liso: liso / tot, b: B.filter(o => o.h >= 12 && o.h < 75 && o.w >= 4 && o.w < 36 && o.h > 1.1 * o.w && o.a > .2 * o.w * o.h) };
+  }
+  // Segue um boneco ao longo do tempo. Q = [{t, r: bonecos()}], t0 = primeiro tiro. Devolve [{t, x, y0, y1, ry}] em px de 1184, com 0 no círculo da mira
+  function trilho(Q, t0) {
+    const regua = b => b.x > 0 && b.x < 18 && b.y0 >= 2 && b.y1 <= 66;   // números vermelhos da régua, não é boneco
+    let i0 = -1, k0 = null, bd = 1e9; Q.forEach((q, i) => { if (!q.r || Math.abs(q.t - t0) > .25) return; for (const b of q.r.b) { const d = Math.hypot(b.x, Math.max(b.y0, Math.min(0, b.y1))) + 60 * Math.abs(q.t - t0); if (b.h >= 16 && !regua(b) && d < bd) { bd = d; i0 = i; k0 = b; } } });
+    if (!k0 || bd > 75) return null;
+    const pt = (q, b) => ({ t: q.t, x: b.x, y0: b.y0, y1: b.y1, w: b.w, h: b.h, sy: (b.y0 + b.y1) / 2 + q.r.ry }), out = [pt(Q[i0], k0)];
+    for (const s of [1, -1]) {
+      let u = out[0], v = [0, 0], H = u.h; const c = [];
+      for (let i = i0 + s; i >= 0 && i < Q.length; i += s) {
+        const q = Q[i], dt = Math.abs(q.t - u.t); if (dt > .3) break; if (!q.r) continue;
+        const px = u.x + v[0] * dt, py = u.sy + v[1] * dt; let m = null, md = 14 + 260 * dt;
+        for (const b of q.r.b) { const o = pt(q, b), hh = Math.abs(o.h - H); if (hh > .45 * H) continue; const d = Math.hypot(o.x - px, o.sy - py) + hh + (regua(b) ? 10 : 0); if (d < md) { md = d; m = o; } }
+        if (!m) continue; v = [.5 * v[0] + .5 * (m.x - u.x) / dt, .5 * v[1] + .5 * (m.sy - u.sy) / dt]; H = .85 * H + .15 * m.h; u = m; c.push(m);
+      }
+      if (s > 0) out.push(...c); else out.unshift(...c.reverse());
+    }
+    // Pontos seguidos imóveis em relação à mira são da régua, não do boneco: a arma a disparar nunca deixa a mira tão quieta
+    for (let i = 0; i + 5 < out.length;) { let j = i + 1; while (j < out.length && Math.abs(out[j].x - out[i].x) < 1.6 && Math.abs(out[j].y0 - out[i].y0) < 2.6) j++; if (j - i >= 6 && regua(out[i])) out.splice(i, j - i); else i++; }
+    if (out.length < 3) return null;
+    // Preso à régua: quase todos os pontos lá dentro, ou parado em relação à mira
+    if (out.filter(regua).length > .7 * out.length) return null; const mx = med(out.map(o => o.x)), my = med(out.map(o => o.y0)); if (out.length > 8 && med(out.map(o => Math.abs(o.x - mx) + Math.abs(o.y0 - my))) < 1.5) return null;
+    return out;
+  }
+  // Parte do fundo com textura. Abaixo de LISO (céu) o movimento do cenário não se lê e tem de se seguir o boneco
+  const LISO = .45;
+  function textura(A) { let k = 0; for (const [x, y] of G) { let s = 0, q = 0; for (let v = -7; v <= 7; v++) for (let u = -7; u <= 7; u++) { const g = A[(y + v) * RW + x + u]; s += g; q += g * g; } if (q / 225 - (s / 225) ** 2 > 16) k++; } return k / G.length; }
+  // Subida da mira em cada tiro lida pelo boneco (px de 592) e oscilação para os lados em larguras do boneco
+  function doTrilho(T, ts) {
+    if (!T) return null; const em = t => { const o = T.filter(o => Math.abs(o.t - t) < .12); return o.length ? med(o.map(o => o.sy)) / 2 : null; }, z = em(ts[0]), y = []; if (z == null) return null;
+    for (const t of ts) { const v = em(t + .09); if (v == null) { if (em(t + .19) == null) break; y.push(y.length ? y[y.length - 1] : 0); } else y.push(v - z); }
+    const F = T.filter(o => o.t >= ts[0] && o.t <= Math.min(ts[ts.length - 1], ts[0] + 1.5)), L = med(T.map(o => o.w)), mx = med(F.map(o => o.x));
+    const os = F.length ? med(F.map(o => Math.abs(o.x - mx))) / Math.max(8, L) : 0; if (F.length >= 12 && os < .12) return null;
+    return { y, x: 0, q: 1, osc: F.length >= 12 && y.length >= 5 ? med(F.map(o => Math.abs(o.x - mx))) / Math.max(8, L) : null };
+  }
+  // Apontar: parte do caminho feita no primeiro movimento (1 = parou no boneco, mais de 1 = passou)
+  function aponta(T, t0) {
+    if (!T) return null; const P = T.filter(o => o.t > t0 - 1.4 && o.t < t0 + .05); if (P.length < 8) return null;
+    let a = 0; P.forEach((o, i) => { if (Math.abs(o.x) > Math.abs(P[a].x)) a = i; }); const D = P[a].x, g = Math.sign(D); if (Math.abs(D) < 40 || P.length - a < 5) return null;
+    const v = []; for (let i = a + 1; i < P.length; i++) v.push(-g * (P[i].x - P[i - 1].x) / (P[i].t - P[i - 1].t)); const vs = v.map((_, i) => med(v.slice(Math.max(0, i - 1), i + 2))), mv = Math.max(...vs); if (mv < 80) return null;
+    let i = vs.indexOf(mv); while (i < vs.length && vs[i] > .2 * mv) i++; const p = P[Math.min(P.length - 1, a + 1 + i)]; return +((Math.abs(D) - g * p.x) / Math.abs(D)).toFixed(3);
+  }
+  // Gyroscope: precisa de 5 apontadas; muda no máximo 15% de cada vez
+  function apontaSens(p, s) {
+    const c = { curto: p.filter(v => v < .85).length, passou: p.filter(v => v > 1.15).length }; c.certo = p.length - c.curto - c.passou; if (p.length < 5) return { ...c, erro: 'poucas', n: p.length };
+    const m = med(p), v = Math.abs(m - 1) < .08 ? s : Math.max(1, Math.min(400, Math.round(Math.max(s * .85, Math.min(s * 1.15, s / m)) / 5) * 5)); return { ...c, n: p.length, m, v };
+  }
+  // Seguir: compara a oscilação de cada sens já filmada e diz a próxima a experimentar
+  function seguir(H, s) {
+    const T = {}; for (const h of H) if (h.osc?.length) (T[h.s] ??= []).push(...h.osc); const L = Object.keys(T).map(k => ({ s: +k, o: med(T[k]), n: T[k].length })).filter(k => k.n >= 4).sort((a, b) => a.o - b.o);
+    const eu = L.find(k => k.s === s); if (!eu) return null; const b = L[0], perto = r => L.some(k => Math.abs(k.s / (b.s * r) - 1) < .04), v = r => Math.round(b.s * r / 5) * 5;
+    return { eu, b, L, prox: !perto(1.1) ? v(1.1) : !perto(.9) ? v(.9) : b.s, fim: perto(1.1) && perto(.9) };
   }
   // Mira 4x aberta: os cantos da zona lida caem no aro preto da luneta
   function luneta(A) { let c = 0, n = 0; for (const y0 of [0, RH - 14]) for (const x0 of [0, RW - 14]) { let s = 0; for (let y = y0; y < y0 + 14; y++) for (let x = x0; x < x0 + 14; x++) s += A[y * RW + x]; if (s / 196 < 60) n++; c += s / 784; } return { n, c }; }
-  const api = { luneta, LW, RW, RH, tiros, anda, med, BASE, recoil, puxou, nova };
+  const api = { LISO, textura, doTrilho, aponta, apontaSens, seguir, trilho, BN, bonecos, luneta, LW, RW, RH, tiros, anda, med, BASE, recoil, puxou, nova };
   if (typeof module !== 'undefined') module.exports = api; else g.V = api;
 })(typeof window === 'undefined' ? globalThis : window);
