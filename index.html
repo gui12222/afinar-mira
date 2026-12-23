@@ -73,6 +73,18 @@ ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-betw
   <h3 style="margin:18px 0 4px">As tuas sens</h3>
   <ul id="fh" style="list-style:none;margin:0;padding:0"></ul>
 </section>
+<section id="cq" hidden><h2>Close combat com vídeo</h2>
+  <p class="s" id="q0"></p>
+  <div class="seg" id="qu" role="group" aria-label="Com que viraste neste vídeo"><button data-u="giro">Só giro</button><button data-u="dedo">Só dedo</button><button data-u="dois">Os dois</button></div>
+  <p class="s" id="q1" style="margin-top:8px"></p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px"><label for="qg">Gyroscope (%)<input id="qg" type="number" inputmode="numeric" min="1" max="400"></label><label for="qa">ADS Gyroscope (%)<input id="qa" type="number" inputmode="numeric" min="1" max="400"></label></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px"><label for="qc">Camera, dedo (%)<input id="qc" type="number" inputmode="numeric" min="1" max="300"></label><label for="qd">ADS, dedo (%)<input id="qd" type="number" inputmode="numeric" min="1" max="300"></label></div>
+  <label for="qf" style="margin-top:8px">Vídeo do close combat<input id="qf" type="file" accept="video/*"></label>
+  <video id="qv" playsinline muted hidden style="width:100%;margin-top:10px;border-radius:9px"></video>
+  <p id="qp" role="status" style="margin:12px 0 0;white-space:pre-line"></p>
+  <h3 style="margin:18px 0 4px">As tuas sens</h3>
+  <ul id="ql" style="list-style:none;margin:0;padding:0"></ul>
+</section>
 <section id="lp">
   <div class="pas" hidden><span id="p1">1. Testa aqui</span><span id="p2">2. Muda no PUBG</span><span id="p3">3. Diz como correu</span></div>
   <h2 id="lt"></h2><p class="big" id="lv"></p><p class="err" id="lq" hidden></p><p id="lx" style="white-space:pre-line"></p><p id="ld" style="border-left:4px solid #c4122a;padding-left:12px"></p>
@@ -143,8 +155,8 @@ ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-betw
 </main>
 <div id="st" hidden><canvas id="cv"></canvas><div id="hud"></div><div id="fb"></div>
 <button id="t2" class="tiro">Fogo</button><button id="t1" class="tiro">Fogo</button><button id="sair">Sair</button><div id="aj" hidden><span id="ajt"></span><div id="aj2" hidden><button id="ab"></button><button id="ac">Centrar</button><button id="ah"></button><button id="av"></button><button id="ao"></button><button id="mb"></button><button id="rbt">Repor botões</button></div><div><button id="am">− lento</button><button id="aM">+ rápido</button><button id="aq"></button><button id="ax">Mais</button><button id="ag" class="ok">Guardar</button></div></div><div id="msg"></div></div>
-<script src="nucleo.js?v=26"></script>
-<script src="video.js?v=26"></script>
+<script src="nucleo.js?v=27"></script>
+<script src="video.js?v=27"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pc=v=>Math.round(v*100)+'%',agora=()=>performance.now();
@@ -264,7 +276,7 @@ function tudo(){
   $('exp').textContent=(cfg.tipo!=='ra'?`Afina a ${q.n[0]}, a que conta enquanto apontas sem disparar.`:`Afina a ${q.n[1]}, a que conta enquanto disparas.`)+(amb()?` O ${gi?'dedo':'giroscópio'} também mexe a mira, com os valores dele, mas só ajustamos um de cada vez.`:'');
   $('calt').innerHTML=kk?`<b>${esc(m.nome)} calibrada.</b> ${gi?`Rodar 10 graus com 100% anda ${(kk*10).toFixed(1).replace('.',',')} graus no jogo.`:`Arrastar 1/4 do ecrã com 100% anda ${(kk/4).toFixed(1).replace('.',',')} graus no jogo.`}`:`<b class="err">${esc(m.nome)} por calibrar com ${gi?'giroscópio':'dedo'}.</b> ${gi&&cfg.ka?'A app já se acertou pelos vídeos do PUBG. Só precisas disto se quiseres mais rigor.':'A velocidade é aproximada.'}`;
   if(document.activeElement!==$('cs'))$('cs').value=c[q.f[0]]||'';
-  resultado();ciclico();filme();
+  resultado();ciclico();filme();perto();
   $('amb').setAttribute('aria-pressed',amb());
   $('hist').innerHTML=runs.length?runs.slice().reverse().slice(0,30).map(r=>`<li><span>${esc(new Date(r.at).toLocaleString('pt-PT',{dateStyle:'short',timeStyle:'short'}))}, ${esc(N.MIRAS[r.mira]?.nome)}, ${esc(r.arma)}, ${r.ctl==='dedo'?'dedo':'giroscópio'}, ${({ap:'apontar',ra:'rajada',se:'seguir'})[r.tipo]}, ${esc(r.vals.join('/'))}</span><button data-del="${esc(r.id)}">Apagar</button></li>`).join(''):'<li>Ainda não fizeste nenhum teste.</li>';
   capa()}
@@ -280,7 +292,7 @@ function resultado(){
 /* ---------- ciclo: app, jogo, nova sugestão ---------- */
 const chL=()=>ctl()+cfg.tipo;
 // Com vídeos do PUBG desta mira e arma, o treino da app não muda a sens
-function L(){const l=L1(),c=C(),H=c.vh?.[c.arma]||[];if(ctl()==='giro'&&l.fase==='prop'&&(H.length||c.mel?.[c.arma])){Object.assign(l,{v:l.de,dir:0,fase:'app',mau:0,av:'',dica:'',mel:'',txt:(l.res||'')+'Aqui só treinas. A sens desta mira muda com os vídeos do PUBG.'});l.res='';salvaCfg()}return l}
+function L(){const l=L1(),c=C(),H=c.vh?.[c.arma]||[];if(l.fase==='prop'&&(ctl()==='giro'&&(H.length||c.mel?.[c.arma])||cfg.mira==='hip'&&c.hh?.[c.arma]?.length)){Object.assign(l,{v:l.de,dir:0,fase:'app',mau:0,av:'',dica:'',mel:'',txt:(l.res||'')+'Aqui só treinas. A sens desta mira muda com os vídeos do PUBG.'});l.res='';salvaCfg()}return l}
 function L1(){const c=C();for(const q in c.l)if(q.startsWith('dedo')&&c.l[q].v>300)c.l[q].v=300; // no PUBG o dedo vai até 300
   for(const q in c.l)if(/Falta medir o recuo/.test(c.l[q].av))c.l[q].av='';const k=chL(),b=base();c.l??={};let l=c.l[k];if(!l||(l.fase!=='prop'&&l.v!==b)||(l.fase==='prop'&&l.de!==b))l=c.l[k]={v:b||0,de:b||0,p:b?N.passo(b):5,dir:0,fase:'app',j:[],h:[],txt:''};
   if(l.fase==='app'&&/Falta igualar/.test(l.av||'')){const r=runs.filter(x=>x.mira===cfg.mira&&x.tipo===cfg.tipo&&x.ctl===ctl()&&x.base===l.v&&x.vals.length===1&&(x.tipo==='ra'?x.rv===5:!(cfg.ka&&x.ctl==='giro'&&!x.cal))).at(-1);l.av='';
@@ -403,7 +415,7 @@ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const c=CR();if(
 $('cra').onclick=()=>{CR()?.j.pop();salvaCfg();real()};
 let certo=-1e9;$('crz').onclick=()=>{if(CR()?.j.length&&agora()-certo>4000){certo=agora();$('cre').textContent='Isto apaga as rajadas desta comparação. Toca outra vez para confirmar.';return}certo=-1e9;delete C().real[chR()];salvaCfg();real()};
 $('ib').onclick=()=>{const q=T(),a=$('i1').value,b=$('i2').value,ok=v=>v!==''&&+v>=0&&+v<=400;if(!ok(a)||!ok(b)){$('ie').textContent='Escreve os dois valores, entre 0 e 400.';return}C()[q.f[0]]=Math.round(+a);C()[q.f[1]]=Math.round(+b);$('i1').value=$('i2').value=$('ie').textContent='';salvaCfg();tudo()};
-$('tr').hidden=!!cod?.h;$('te').textContent='Versão 26';$('tb').onclick=()=>{const c=limpa(abreCod($('tc').value));if(!c||!Object.values(c.m).some(q=>Object.keys(q).length)){$('te').textContent='Esse código não tem valores que eu consiga ler. Copia todos os números.';return}localStorage['am.cod']=JSON.stringify(c);delete cfg.hud;gua('am.cfg',cfg);location.reload()};$('tp').onclick=async()=>{try{$('tc').value=await navigator.clipboard.readText();$('tb').click()}catch{$('te').textContent='O iPhone não deixou colar. Mantém o dedo no campo e escolhe «Colar».'}};
+$('tr').hidden=!!cod?.h;$('te').textContent='Versão 27';$('tb').onclick=()=>{const c=limpa(abreCod($('tc').value));if(!c||!Object.values(c.m).some(q=>Object.keys(q).length)){$('te').textContent='Esse código não tem valores que eu consiga ler. Copia todos os números.';return}localStorage['am.cod']=JSON.stringify(c);delete cfg.hud;gua('am.cfg',cfg);location.reload()};$('tp').onclick=async()=>{try{$('tc').value=await navigator.clipboard.readText();$('tb').click()}catch{$('te').textContent='O iPhone não deixou colar. Mantém o dedo no campo e escolhe «Colar».'}};
 $('zero').onclick=()=>{delete C().l[chL()];salvaCfg();tudo()};
 $('amb').onclick=()=>{C().amb=!amb();salvaCfg();tudo()};
 $('cop').onclick=async()=>{try{await navigator.clipboard.writeText(location.href.split('#')[0]);$('cop').textContent='Copiado'}catch{$('cop').textContent=location.host+location.pathname}};
@@ -466,6 +478,45 @@ $('fu').onclick=()=>{const h=C().vh[C().arma].at(-1);C().ads=h.s;salvaCfg();tudo
 function historico(){const c=C(),a=c.arma,H=c.vh?.[a]||[],b=c.mel?.[a],L=V.resumo(H),velhos=[...new Set(H.filter(h=>h.velho).map(h=>h.s))];if(b&&!L.some(r=>r.s===b.s))L.push({s:b.s,vid:0});if(c.ads&&!L.some(r=>r.s===c.ads))L.push({s:c.ads,vid:0});L.sort((x,y)=>x.s-y.s);
   $('fh').innerHTML=L.map(r=>`<li style="display:block;padding:10px 0;border-top:1.5px solid var(--lin)"><b style="font-size:20px">${r.s}%</b>${b?.s===r.s?` <b>★ ${b.por==='tu'?'A tua melhor':'Melhor até agora'}</b>`:''}${c.ads===r.s?' (em uso)':''}<br><span class="s">${r.vid?`${r.vid} ${r.vid===1?'vídeo':'vídeos'}, ${r.n} rajadas. Recoil anulado: ${Math.round(r.m*100)}%.${r.o!=null?` Oscilou ${num1(r.o)} bonecos.`:''}`:'Ainda sem vídeo.'}</span><span style="display:flex;gap:8px;margin-top:6px">${c.ads===r.s?'':`<button data-us="${r.s}" style="flex:1">Usar ${r.s}%</button>`}${b?.s===r.s&&b.por==='tu'?`<button data-ti="1" style="flex:1">Desmarcar</button>`:`<button data-me="${r.s}" style="flex:1">É a melhor</button>`}</span></li>`).join('')+(velhos.length?`<li class="s" style="display:block;padding:10px 0;border-top:1.5px solid var(--lin)">Filmadas com outro recoil: ${velhos.join('%, ')}%.</li>`:'')}
 $('fh').onclick=e=>{const q=e.target.dataset,c=C(),m=(c.mel??={}),a=c.arma;if(q.us)c.ads=+q.us;else if(q.me)m[a]={s:+q.me,por:'tu'};else if(q.ti){delete m[a];const n=V.melhor(c.vh?.[a]||[],null);if(n!=null)m[a]={s:n,por:'app'}}else return;salvaCfg();tudo()};
+
+/* ---------- close combat com vídeo (sem mira) ---------- */
+const QK=['giro','ads','cam','adsd'],QN={giro:'Gyroscope',ads:'ADS Gyroscope',cam:'Camera (dedo)',adsd:'ADS (dedo)'},QU={giro:'Só giro',dedo:'Só dedo',dois:'Giro e dedo'},QI={qg:'giro',qa:'ads',qc:'cam',qd:'adsd'};
+const qk=o=>o.u+'|'+QK.map(k=>o[k]||0).join('|'),media=a=>a.reduce((x,y)=>x+y,0)/a.length;
+function grupos(H){const G={};for(const h of H){const k=qk(h),g=G[k]??={k,u:h.u,vid:0,cima:[],pri:[],ok:0,vis:0};for(const q of QK)g[q]=h[q];g.vid++;g.cima.push(...h.cima);g.pri.push(...h.pri);g.ok+=h.ok;g.vis+=h.vis}return Object.values(G)}
+const qnome=g=>(g.u==='dedo'?[]:[`Gyroscope ${g.giro}, ADS ${g.ads}`]).concat(g.u==='giro'?[]:[`dedo ${g.cam}, ADS ${g.adsd}`]).join('; ');
+function perto(){const c=C(),a=c.arma,sim=cfg.mira==='hip'&&a!=='Caçadeira';$('cq').hidden=!sim;if(!sim)return;const u=cfg.qu||'dois',H=c.hh?.[a]||[],b=c.hm?.[a];
+  $('q0').textContent=`Sem mira, com ${a}. O vídeo é lido no teu iPhone e não é enviado para lado nenhum. Grava com som, no mapa dos bonecos escuros a 10 ou 15 metros: 12 rajadas de 5 a 7 tiros, a mudar de boneco em cada uma.`;
+  for(const e of $('qu').children)e.setAttribute('aria-pressed',e.dataset.u===u);
+  $('q1').textContent=u==='dois'?'Com os dois juntos meço a pontaria, mas não sei qual das sens corrigir. Para as afinar, grava um vídeo só com o giro e outro só com o dedo.':u==='giro'?'Vira só com o giro, sem tocar na câmara. Este vídeo afina a Gyroscope e a ADS Gyroscope.':'Desliga o giroscópio e vira só com o dedo. Este vídeo afina a Camera e a ADS do dedo.';
+  for(const i in QI)$(i).value=c[QI[i]]||'';$('qf').disabled=lendo;
+  $('ql').innerHTML=grupos(H).sort((x,y)=>y.ok/y.vis-x.ok/x.vis).map(g=>`<li style="display:block;padding:10px 0;border-top:1.5px solid var(--lin)"><b style="font-size:20px">${Math.round(g.ok/g.vis*100)}% dos tiros em cima</b>${b?.k===g.k?` <b>★ ${b.por==='tu'?'A tua melhor':'Melhor até agora'}</b>`:''}<br><span class="s">${QU[g.u]}: ${qnome(g)}.<br>${g.vid} ${g.vid===1?'vídeo':'vídeos'}, ${g.cima.length} rajadas.</span><span style="display:flex;gap:8px;margin-top:6px"><button data-us="${g.k}" style="flex:1">Usar estas</button>${b?.k===g.k&&b.por==='tu'?'<button data-ti="1" style="flex:1">Desmarcar</button>':`<button data-me="${g.k}" style="flex:1">É a melhor</button>`}</span></li>`).join('')||'<li class="s" style="display:block">Ainda sem vídeos.</li>'}
+const poeS=k=>{const v=k.split('|');cfg.qu=v[0];QK.forEach((q,i)=>{if(+v[i+1])C()[q]=+v[i+1]})};
+$('qu').onclick=e=>{const u=e.target.dataset.u;if(u&&!lendo){cfg.qu=u;salvaCfg();perto()}};
+for(const i in QI)$(i).onchange=()=>{const v=num($(i).value);if(v>=1&&v<=(i==='qc'||i==='qd'?300:400)){C()[QI[i]]=v;salvaCfg();tudo()}else perto()};
+$('ql').onclick=e=>{const q=e.target.dataset,c=C(),m=(c.hm??={}),a=c.arma;if(q.us)poeS(q.us);else if(q.me)m[a]={k:q.me,por:'tu'};else if(q.ti)delete m[a];else return;salvaCfg();tudo()};
+async function lerPerto(f,pg){const v=$('qv');if(f.size>5e8)throw Error('grande');pg('A ouvir os tiros...');let a;try{const X=window.OfflineAudioContext||window.webkitOfflineAudioContext;a=await new X(1,1,16000).decodeAudioData(await f.arrayBuffer())}catch{throw Error('som')}
+  const rs=V.tiros(a.getChannelData(0),a.sampleRate).filter(r=>r.t.length>=3).slice(0,24);if(!rs.length)throw Error('som');
+  const u=URL.createObjectURL(f),c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});c.width=V.HW;c.height=V.HH;v.hidden=false;v.muted=true;
+  const espera=(ev,ms,er)=>new Promise((ok,no)=>{const k=setTimeout(()=>no(Error(er)),ms);v.addEventListener(ev,()=>{clearTimeout(k);ok()},{once:true})});
+  try{const m=espera('loadedmetadata',15000,'abre');v.preload='auto';v.src=u;v.load();await m;if(v.videoWidth<v.videoHeight)throw Error('deitado');try{await Promise.race([v.play(),new Promise(k=>setTimeout(k,800))])}catch{}v.pause();
+    // Junta as janelas: 1,2 s antes de cada rajada até ao fim dela
+    const J=[];for(const r of rs){const i=Math.max(0,r.t[0]-1.2),e=Math.min(v.duration-.03,r.t.at(-1)+.5);if(J.length&&i<=J.at(-1)[1])J.at(-1)[1]=Math.max(J.at(-1)[1],e);else J.push([i,e])}
+    const Q=[],R=[],tot=J.reduce((s,j)=>s+j[1]-j[0],0),alt=v.videoWidth*V.HH/V.HW;let feito=0;
+    for(const[i,e]of J){const q=[];for(let w=i;w<=e;w+=1/30){const sk=espera('seeked',8000,'lento');v.currentTime=w+.001;await sk;x.drawImage(v,0,(v.videoHeight-alt)/2,v.videoWidth,alt,0,0,V.HW,V.HH);const d=x.getImageData(0,0,V.HW,V.HH).data,g=new Uint8Array(V.HW*V.HH);for(let j=0,z=0;j<g.length;j++,z+=4)g[j]=.299*d[z]+.587*d[z+1]+.114*d[z+2];q.push({t:w,b:V.soldados(g)});if(q.length%15===0)pg(`A seguir os bonecos: ${Math.round((feito+w-i)/tot*100)}%`)}feito+=e-i;Q.push(...q);R.push(...V.percursos(q))}
+    return{n:rs.length,ch:V.chegadas(R,rs),...V.certeiros(Q,rs)}
+  }finally{v.pause();v.hidden=true;v.removeAttribute('src');v.load();URL.revokeObjectURL(u)}}
+$('qf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||lendo)return;const c=C(),a=c.arma,u=cfg.qu||'dois',pg=t=>$('qp').textContent=t;lendo=true;perto();
+  try{const o=await lerPerto(f,pg);if(o.cima.length<3||o.vis<.4*o.tot){pg(`Só vi o boneco em ${o.vis} de ${o.tot} tiros. Usa o mapa dos bonecos escuros, com o fundo claro, a 10 ou 15 metros.`);return}
+    const H=((c.hh??={})[a]??=[]),M=(c.hm??={}),x={u,...Object.fromEntries(QK.map(k=>[k,c[k]||0])),ap:o.ch.filter(k=>!k.a).map(k=>k.g),af:o.ch.filter(k=>k.a).map(k=>k.g),cima:o.cima,pri:o.pri,ok:o.ok,vis:o.vis,f:f.size,at:Date.now()},j=H.findIndex(h=>h.f===f.size&&qk(h)===qk(x));if(j>=0)H.splice(j,1);H.push(x);if(H.length>60)H.shift();
+    const G=grupos(H),eu=G.find(g=>g.k===qk(x)),L=[];let volta=false;let b=M[a]&&G.find(g=>g.k===M[a].k);
+    if(!M[a]&&eu.cima.length>=8){M[a]={k:eu.k,por:'app'};b=eu}
+    if(b&&b!==eu){if(V.melhorPerto(eu.cima,b.cima)){if(M[a].por==='app'){M[a]={k:eu.k,por:'app'};L.push('É claramente melhor do que as anteriores: passou a ser a melhor.')}else L.push('Saiu claramente melhor do que a que marcaste.')}else if(V.melhorPerto(b.cima,eu.cima)){volta=true;poeS(b.k);L.push(`Saiu claramente pior. Voltei à melhor: ${qnome(b)}. Muda-as no PUBG.`)}}
+    if(!volta&&u!=='dois')for(const[k,q]of u==='giro'?[['giro','ap'],['ads','af']]:[['cam','ap'],['adsd','af']]){const s=c[k],mx=u==='giro'?400:300,d=V.decide(H.filter(h=>h.u===u).map(h=>({s:h[k],p:h[q]})),s),v=Math.min(mx,d.v);
+      if(d.muda&&v!==s){c[k]=v;L.push(`${QN[k]}: ${d.m>1?'passas do boneco':'ficas antes do boneco'}, com prova clara. Muda de ${s}% para ${v}% no PUBG. Já a guardei.`)}
+      else L.push(`${QN[k]}: fica em ${s}%. `+(!d.falta&&d.longe&&d.certeza>=.95&&d.m<1&&s>=mx?'Ficas antes do boneco, mas já está no máximo.':d.falta?`Tenho ${d.n} idas até ao boneco e preciso de ${V.MIN} para mexer.`:'Não há prova para mudar.'))}
+    salvaCfg();tudo();const p=V.med(o.pri);
+    pg(`Li ${o.n} rajadas. A mira estava em cima do boneco em ${o.ok} de ${o.vis} tiros (${Math.round(o.ok/o.vis*100)}%).\n`+(p<=1?'No primeiro tiro, a mira já costuma estar no boneco.':`No primeiro tiro, a mira está a ${num1(p/2)} larguras do centro do boneco. Leva-a ao boneco e só depois dispara.`)+(L.length?'\n'+L.join('\n'):'')+(u==='dois'?'\nCom giro e dedo juntos não mudo nenhuma sens. Grava um vídeo só com cada um.':''))
+  }catch(e){pg(e.message==='deitado'?'Este vídeo está ao alto. Preciso da gravação do jogo com o ecrã deitado.':ERV[e.message]||'A leitura falhou. Tenta outra vez.')}finally{lendo=false;tudo()}};
 
 /* ---------- vídeo ---------- */
 let sample=null,vres='';(async()=>{try{sample=window.claude?.use?await claude.use('sample'):null;if(sample&&(await sample.limits()).images)$('va').hidden=false}catch{}})();

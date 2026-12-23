@@ -153,6 +153,54 @@
     const eu = L.find(k => k.s === s); if (!eu) return null; const b = L[0], perto = r => L.some(k => Math.abs(k.s / (b.s * r) - 1) < .04), v = r => Math.round(b.s * r / 5) * 5;
     return { eu, b, L, prox: !perto(1.1) ? v(1.1) : !perto(.9) ? v(.9) : b.s, fim: perto(1.1) && perto(.9) };
   }
+  // ---------- Sem mira (hip fire) ----------
+  // Bonecos escuros em imagem cinzenta de HW x HH. Posições em px de 1280, com 0 no centro da mira. A própria personagem e o HUD ficam de fora
+  const HW = 640, HH = 296;
+  function soldados(g) {
+    const X0 = 150, X1 = 510, Y0 = 60, Y1 = 206, w = X1 - X0, h = Y1 - Y0, h2 = new Uint32Array(256), d = new Uint8Array(w * h); let n = 0;
+    for (let y = Y0; y < Y1; y += 2) for (let x = X0; x < X1; x += 2) { h2[g[y * HW + x] | 0]++; n++; } let m = 0, c = 0; while (c < n / 2) c += h2[m++]; const lim = Math.max(38, Math.min(75, .6 * m));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const gx = x + X0, gy = y + Y0; if (gy > 170 && gx > 225 && gx < 335) continue; if (gy > 192 && gx > 318) continue; if (gy < 80 && gx < 250) continue; if (g[gy * HW + gx] < lim) d[y * w + x] = 1; }
+    const L = new Uint8Array(w * h), B = [], q = [];
+    for (let i = 0; i < w * h; i++) if (d[i] && !L[i]) { let x0 = w, x1 = 0, y0 = h, y1 = 0, a = 0; q.push(i); L[i] = 1; while (q.length) { const j = q.pop(), x = j % w, y = (j / w) | 0; a++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; for (let v = -2; v <= 2; v++) for (let u = -1; u <= 1; u++) { const a2 = x + u, b2 = y + v; if (a2 < 0 || b2 < 0 || a2 >= w || b2 >= h) continue; const o = b2 * w + a2; if (d[o] && !L[o]) { L[o] = 1; q.push(o); } } }
+      const W = x1 - x0 + 1, H = y1 - y0 + 1, corta = y1 + Y0 >= 169 && x0 + X0 < 336 && x1 + X0 > 224; if (y0 < 2 || x0 < 1 || x1 > w - 2 || W < 7 || W > 34 || H > 78 || H < (corta ? 18 : 26) || H < (corta ? 1.1 : 1.25) * W || a < .3 * W * H) continue;
+      B.push({ x: (x0 + x1 + 1 + 2 * X0) - HW, y0: 2 * (y0 + Y0) - HH, y1: 2 * (y1 + 1 + Y0) - HH, w: 2 * W, h: 2 * H, corta }); }
+    return B;
+  }
+  // Liga as posições de cada boneco no tempo. Q = [{t, b: soldados()}]
+  function percursos(Q) {
+    let vivos = [], R = [], cam = 0;
+    for (const { t, b } of Q) {
+      const P = []; vivos.forEach((r, i) => { const u = r.p[r.p.length - 1], dt = t - u.t; b.forEach((o, j) => { const e = Math.abs(o.x - u.x - (r.v ?? cam) * dt) + .5 * Math.abs(o.y0 - u.y0); if (e < 26 + 700 * dt) P.push([e, i, j]); }); });
+      P.sort((a, c) => a[0] - c[0]); const I = new Set(), J = new Set(), vs = [];
+      for (const [, i, j] of P) { if (I.has(i) || J.has(j)) continue; I.add(i); J.add(j); const r = vivos[i], u = r.p[r.p.length - 1], v = (b[j].x - u.x) / (t - u.t); r.v = v; vs.push(v); r.p.push({ t, ...b[j] }); }
+      cam = vs.length ? med(vs) : cam * .6; b.forEach((o, j) => { if (!J.has(j)) vivos.push({ p: [{ t, ...o }] }); });
+      vivos = vivos.filter(r => { if (t - r.p[r.p.length - 1].t < .14) return true; if (r.p.length >= 6) R.push(r.p); return false; });
+    } for (const r of vivos) if (r.p.length >= 6) R.push(r.p); return R;
+  }
+  // Cada vez que a mira vai de longe até um boneco: parte do caminho feita no primeiro movimento (1 = parou nele). a = já a disparar
+  function chegadas(R, rs) {
+    const fogo = t => rs.some(r => t >= r.t[0] - .02 && t <= r.t[r.t.length - 1] + .05), S = [];
+    for (const p of R) {
+      const v = p.map((o, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)]; return (b.x - a.x) / (b.t - a.t || 1); });
+      for (let i = 0; i < p.length - 3; i++) {
+        const D = p[i].x, g = Math.sign(D); if (Math.abs(D) < 60 || -g * v[i] < 150) continue;
+        let j = i, mv = 0; while (j < p.length && p[j].t - p[i].t < .8 && -g * v[j] > Math.max(40, .2 * mv)) { mv = Math.max(mv, -g * v[j]); j++; } if (j >= p.length || j - i < 2) { i = j; continue; }
+        // Só conta se esse era mesmo o boneco escolhido: a mira fica nele logo a seguir
+        const fim = p.filter(o => o.t >= p[j].t && o.t <= p[j].t + .6), perto = fim.some(o => Math.abs(o.x) <= .6 * o.w); const k = (Math.abs(D) - g * p[j].x) / Math.abs(D);
+        if (perto && k > .3 && k < 1.9) S.push({ g: +k.toFixed(3), a: fogo(p[i].t), t: p[i].t }); i = j;
+      }
+    } return S;
+  }
+  // Em cada tiro: a mira estava em cima do boneco mais próximo? Uma fração por rajada, e a distância no primeiro tiro em meias larguras
+  function certeiros(Q, rs) {
+    const cima = [], pri = []; let vis = 0, tot = 0, ok = 0;
+    for (const r of rs) { let n = 0, k = 0; r.t.forEach((t, i) => { let q = null; for (const o of Q) if (o.b.length && Math.abs(o.t - t) < .05 && (!q || Math.abs(o.t - t) < Math.abs(q.t - t))) q = o; tot++; if (!q) return;
+        const b = q.b.reduce((a, c) => Math.abs(c.x) < Math.abs(a.x) ? c : a); n++; if (Math.abs(b.x) <= b.w / 2 && b.y0 <= 4 && (b.corta || b.y1 >= 0)) k++; if (!i) pri.push(+(Math.abs(b.x) / (b.w / 2)).toFixed(2)); });
+      vis += n; ok += k; if (n >= 3) cima.push(+(k / n).toFixed(2)); }
+    return { cima, pri, vis, tot, ok };
+  }
+  // Compara combinações de sens: só troca a melhor com 8 rajadas de cada lado e 95% de certeza
+  function melhorPerto(A, B, rnd) { if (A.length < 8 || B.length < 8) return false; const L = rnd || Math.random, md = a => a.reduce((x, y) => x + y, 0) / a.length, sorte = a => md(a.map(() => a[Math.floor(L() * a.length)])); let c = 0; for (let i = 0; i < 1000; i++) if (sorte(A) > sorte(B)) c++; return c >= 950; }
   // Só com prova clara: junta os últimos 3 vídeos feitos com a mesma sens
   const junta = (H, s, k) => [].concat(...H.filter(h => h.s === s && !h.velho).slice(-3).map(h => h[k] || [])), MIN = 10;
   const baralha = (a, L) => med(a.map(() => a[Math.floor(L() * a.length)]));
@@ -172,6 +220,6 @@
   }
   // Mira 4x aberta: os cantos da zona lida caem no aro preto da luneta
   function luneta(A) { let c = 0, n = 0; for (const y0 of [0, RH - 14]) for (const x0 of [0, RW - 14]) { let s = 0; for (let y = y0; y < y0 + 14; y++) for (let x = x0; x < x0 + 14; x++) s += A[y * RW + x]; if (s / 196 < 60) n++; c += s / 784; } return { n, c }; }
-  const api = { decide, resumo, melhor, MIN, LISO, textura, doTrilho, aponta, apontaSens, seguir, trilho, BN, bonecos, luneta, LW, RW, RH, tiros, anda, med, BASE, recoil, puxou, nova };
+  const api = { chegadas, certeiros, melhorPerto, HW, HH, soldados, percursos, decide, resumo, melhor, MIN, LISO, textura, doTrilho, aponta, apontaSens, seguir, trilho, BN, bonecos, luneta, LW, RW, RH, tiros, anda, med, BASE, recoil, puxou, nova };
   if (typeof module !== 'undefined') module.exports = api; else g.V = api;
 })(typeof window === 'undefined' ? globalThis : window);
